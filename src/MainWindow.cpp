@@ -973,6 +973,18 @@ void MainWindow::onChatRevertRequested(int index) {
     if (!canvas)
         return;
 
+    // Reverting replaces the current canvas contents, so make it a deliberate,
+    // user-confirmed action rather than something an accidental double-click can
+    // trigger silently (PRD Section 8 revert-from-selected-message UI). The
+    // revert is undoable, which the prompt notes.
+    const QMessageBox::StandardButton choice = QMessageBox::question(
+        this, tr("Revert workspace"),
+        tr("Revert the workspace to the state immediately after this chat entry?\n\n"
+           "The current diagram contents will be replaced. You can undo this."),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+    if (choice != QMessageBox::Yes)
+        return;
+
     canvas->restoreFromSnapshot(snapshot.documents[snapshot.activeDocumentIndex].content);
 
     // Reverting logs a new action in the chat (PRD Section 6/8). logAction()

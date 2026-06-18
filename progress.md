@@ -2851,3 +2851,40 @@
   / tech-stack restore from a snapshot (revert currently restores only the active
   document); file-backed-change warnings; and tests for those.
 - Remaining PRD section 9 (natural-language prompts).
+
+## 2026-06-18 — Revert UI behavior from selected chat message (Section 8)
+
+**What changed**
+- Made reverting from a selected chat entry a deliberate, user-confirmed action
+  (PRD Section 8 "Add revert UI behavior from selected chat message"). The
+  double-click → `revertRequested` → `MainWindow::onChatRevertRequested` chain
+  already existed (added for Section 6), but it reverted silently, so an
+  accidental double-click could replace the current diagram with no prompt.
+  `onChatRevertRequested()` (`src/MainWindow.cpp:954`) now shows a
+  `QMessageBox::question` ("Revert the workspace to the state immediately after
+  this chat entry? … You can undo this.") with Yes/No defaulting to No, and is a
+  no-op if the user declines. The actual restore (`restoreFromSnapshot`) and the
+  "Reverted workspace" action log only run on confirmation; all the earlier
+  guards (empty snapshot, no active canvas, out-of-range active index) are
+  unchanged.
+- Updated the `onChatRevertRequested()` header doc in `src/MainWindow.h` to
+  describe the confirmation step.
+- Checked off "Add revert UI behavior from selected chat message" in PRD.md
+  (Section 8 Implementation Tasks).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (4.04s).
+- The revert path runs a `QMessageBox` inside a slot driven by the live
+  `ChatPanel`, so the confirmation is verified by inspection (consistent with the
+  other chat/GUI-slot entries): double-click an entry → confirm Yes restores that
+  entry's active-document snapshot and logs a revert action; No leaves the canvas
+  untouched. The underlying snapshot capture/restore remains pinned by
+  `TestWorkspaceSnapshot`.
+
+**What remains (Section 8)**
+- Next unchecked: full multi-document / tech-stack restore from a snapshot (revert
+  currently restores only the active document); file-backed-change warnings; and
+  tests for those.
+- Remaining PRD section 9 (natural-language prompts).

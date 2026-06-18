@@ -197,9 +197,11 @@ private slots:
     // it, and restores the snapshot's active document content into the current
     // canvas via DiagramCanvas::restoreFromSnapshot (which rebuilds the diagram
     // and makes the revert undoable), then logs a "Reverted workspace" action to
-    // the chat. A no-op when the entry has no snapshot or there is no active
-    // diagram canvas. (First version reverts the current canvas only; restoring
-    // every document/tab is a later PRD Section 8 task.)
+    // the chat. Because reverting replaces the current canvas contents, it first
+    // asks the user to confirm via a Yes/No message box (defaulting to No) and is
+    // a no-op if they decline. Also a no-op when the entry has no snapshot or
+    // there is no active diagram canvas. (First version reverts the current
+    // canvas only; restoring every document/tab is a later PRD Section 8 task.)
     void onChatRevertRequested(int index);
 
     // --- Diagram management (signal handlers) ---
