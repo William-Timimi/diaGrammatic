@@ -4922,3 +4922,36 @@
   messages; AI interface testable independently of the UI. Implementations and
   tests already exist — these are verification/check-off tasks. Sections 6–9 also
   have remaining unchecked items.
+
+## 2026-06-18 — Verify full API tokens are never displayed in error messages (Section 5)
+
+**What changed**
+- Backed Section 5's acceptance criterion "Full API tokens are never displayed in
+  error messages." No production code changed. The two token-bearing clients
+  (`src/ai/ClaudeAiClient.cpp`, `src/ai/OpenAiClient.cpp`) already scrub the token
+  from any error string in `sendMessage()` as defense in depth: after
+  `parseHttpResponse(...)`, when `response.hasError()` they run
+  `response.error.message = maskToken(response.error.message, m_apiToken)` before
+  returning. `AiClient::maskToken()` (`src/ai/AiClient.h`) replaces every
+  occurrence of the trimmed secret with a fixed `"***"` marker (no part of the
+  token preserved; empty/whitespace secret is a no-op). All first-party failure
+  messages (`AiResponse::failure(...)`) are constructed token-free, and the Ollama
+  client carries no token at all.
+- This criterion is already covered by the existing
+  `TestAiClient::maskTokenRedactsEverySecretOccurrence()` test in
+  `tests/test_main.cpp`, which asserts a leaked token (including repeated
+  occurrences and a padded stored secret) is fully redacted, non-secret text is
+  preserved, and an empty/whitespace secret leaves text untouched. Verified rather
+  than adding a redundant test.
+- Checked off the criterion in PRD.md (Section 5 Acceptance Criteria).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs on PATH): build succeeded, `1/1 Test #1: uml_tests ... Passed`,
+  100% passed (3.12s).
+
+**What remains (Section 5)**
+- One unchecked acceptance criterion: "The AI interface can be tested
+  independently from the UI" (implementation + `TestAiClient` stub tests already
+  exist — a verification/check-off task). Sections 6–9 also have remaining
+  unchecked items.
