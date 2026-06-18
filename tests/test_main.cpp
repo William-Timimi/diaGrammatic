@@ -2937,6 +2937,102 @@ private slots:
 
 // ===========================================================================
 
+// End-to-end coverage of the Section 7 pipeline as the chat flow drives it:
+// the raw model reply text is parsed/validated by StructuredAiResponseParser and,
+// only on success, its operations are applied to the workspace by
+// AiOperationApplier. The parser and applier are each unit-tested above; these
+// tests pin the SEAM between them — "the app validates AI JSON before applying
+// changes" and "applies the diff/patch safely".
+class TestStructuredAiPipeline : public QObject {
+    Q_OBJECT
+private slots:
+    // A well-formed (fenced) reply with a create_file + replace_file pair parses
+    // and applies cleanly, leaving both files on disk with the right contents.
+    void parsesAndAppliesValidResponse() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        // Seed an existing file so the replace_file operation has a target.
+        QFile seed(QDir(dir.path()).absoluteFilePath(QStringLiteral("notes.txt")));
+        QVERIFY(seed.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        seed.write("OLD");
+        seed.close();
+
+        // The kind of text a model returns: JSON wrapped in a Markdown fence.
+        const QString raw = QStringLiteral(
+            "```json\n"
+            "{\n"
+            "  \"message\": \"Did the work.\",\n"
+            "  \"operations\": [\n"
+            "    { \"type\": \"create_file\", \"path\": \"designs/dog.uml\", \"content\": \"@startuml\\n@enduml\" },\n"
+            "    { \"type\": \"replace_file\", \"path\": \"notes.txt\", \"content\": \"NEW\" }\n"
+            "  ],\n"
+            "  \"summary\": \"Added dog, replaced notes.\"\n"
+            "}\n"
+            "```");
+
+        StructuredAiResponse parsed;
+        QString err = QStringLiteral("preset");
+        QVERIFY(StructuredAiResponseParser::parse(raw, &parsed, &err));
+        QVERIFY(err.isEmpty());
+
+        const AiOperationApplier::ApplyReport report =
+            AiOperationApplier::apply(parsed, dir.path());
+        QVERIFY(report.allApplied());
+        QCOMPARE(report.appliedCount(), 2);
+
+        QFile created(QDir(dir.path()).absoluteFilePath(QStringLiteral("designs/dog.uml")));
+        QVERIFY(created.open(QIODevice::ReadOnly));
+        QCOMPARE(QString::fromUtf8(created.readAll()), QStringLiteral("@startuml\n@enduml"));
+
+        QFile replaced(QDir(dir.path()).absoluteFilePath(QStringLiteral("notes.txt")));
+        QVERIFY(replaced.open(QIODevice::ReadOnly));
+        QCOMPARE(QString::fromUtf8(replaced.readAll()), QStringLiteral("NEW"));
+    }
+
+    // Invalid JSON must be rejected by the parser BEFORE any operation runs, so
+    // nothing is written to the workspace — the validate-before-apply guarantee.
+    void invalidJsonIsRejectedAndNothingApplied() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString raw = QStringLiteral("sorry, I cannot do that {not json");
+
+        StructuredAiResponse parsed;
+        QString err;
+        QVERIFY(!StructuredAiResponseParser::parse(raw, &parsed, &err));
+        QVERIFY(!err.isEmpty());
+        QVERIFY(!parsed.hasOperations());
+
+        // The chat flow would not call apply() on a parse failure; even if it did,
+        // the empty operation list is a vacuous no-op and the workspace is empty.
+        const AiOperationApplier::ApplyReport report =
+            AiOperationApplier::apply(parsed, dir.path());
+        QCOMPARE(report.outcomes.size(), 0);
+        QVERIFY(QDir(dir.path()).entryList(QDir::Files | QDir::NoDotAndDotDot).isEmpty());
+    }
+
+    // A response carrying an unsupported operation type fails validation as a
+    // whole, so none of its (otherwise valid) operations are applied either.
+    void unsupportedOperationTypeBlocksTheWholeResponse() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString raw = QStringLiteral(
+            "{\"operations\": ["
+            "{\"type\": \"create_file\", \"path\": \"a.uml\", \"content\": \"x\"},"
+            "{\"type\": \"rename_file\", \"path\": \"b.uml\", \"content\": \"y\"}"
+            "]}");
+
+        StructuredAiResponse parsed;
+        QString err;
+        QVERIFY(!StructuredAiResponseParser::parse(raw, &parsed, &err));
+        QVERIFY(err.contains(QStringLiteral("rename_file")));
+        // The valid create_file must NOT have been written: validation is
+        // all-or-nothing, before any I/O.
+        QVERIFY(!QFile::exists(QDir(dir.path()).absoluteFilePath(QStringLiteral("a.uml"))));
+    }
+};
+
+// ===========================================================================
+
 // A minimal stub implementation of the provider-agnostic AiClient interface,
 // proving it can be implemented and driven independently of the UI / any real
 // provider (PRD Section 5). It echoes the last user message back on success and
@@ -3870,6 +3966,10 @@ int main(int argc, char** argv) {
     }
     {
         TestAiOperationApplier t;
+        status |= QTest::qExec(&t, argc, argv);
+    }
+    {
+        TestStructuredAiPipeline t;
         status |= QTest::qExec(&t, argc, argv);
     }
     {

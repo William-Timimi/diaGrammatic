@@ -2573,3 +2573,39 @@
   `replace_file`/`create_file` "can apply" criteria are effectively satisfied via
   the chat flow + applier tests, left for an acceptance-criteria pass.
 - Remaining PRD sections 8–9 (snapshots/revert, natural-language prompts).
+
+## 2026-06-18 — Section 7 pipeline tests; closes Section 7 implementation (Section 7)
+
+**What changed**
+- Added a new `TestStructuredAiPipeline` fixture in `tests/test_main.cpp`
+  (registered in `main()` after `TestAiOperationApplier`). The parser and the
+  applier were each already unit-tested in isolation; this fixture pins the SEAM
+  between them — the end-to-end flow the chat slot drives — backing Section 7's
+  "the app validates AI JSON before applying changes" and "applies the diff/patch
+  safely" criteria:
+  - `parsesAndAppliesValidResponse`: a Markdown-fenced model reply with a
+    `create_file` + `replace_file` pair parses cleanly, then
+    `AiOperationApplier::apply` writes both files into a `QTemporaryDir` with the
+    exact expected contents (`allApplied()`, `appliedCount() == 2`).
+  - `invalidJsonIsRejectedAndNothingApplied`: malformed reply text is rejected by
+    the parser with a non-empty error and yields no operations, so the workspace
+    stays empty — the validate-before-apply guarantee.
+  - `unsupportedOperationTypeBlocksTheWholeResponse`: a response mixing a valid
+    `create_file` with an unsupported `rename_file` fails validation as a whole;
+    the valid op is NOT written (all-or-nothing before any I/O).
+- No production-code change — the pipeline was already wired; this test guards the
+  parse→validate→apply contract against regression. This checks off the final
+  Section 7 Implementation Task ("Add tests or manual verification notes").
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.34s).
+
+**What remains**
+- All Section 7 Implementation Tasks are now checked. Some Section 7
+  acceptance-criteria boxes (system prompt present, AI-JSON-requested, JSON
+  validation, invalid-JSON handling, replace_file/create_file apply, failed-ops
+  reporting, snapshots) remain unchecked — effectively satisfied by the
+  implemented modules + these tests, left for a dedicated acceptance-criteria pass.
+- Remaining PRD sections 8–9 (snapshots/revert, natural-language prompts).

@@ -731,7 +731,7 @@ Rules:
 * [x] Add support for `update_workspace_document`.
 * [x] Display the user-facing `message` in chat.
 * [x] Log applied operations in chat.
-* [ ] Add tests or manual verification notes.
+* [x] Add tests or manual verification notes.
 
 ---
 
