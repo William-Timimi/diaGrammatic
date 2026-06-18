@@ -3059,3 +3059,51 @@
   effectively satisfied by the implemented capture/log/revert flow but their
   checkboxes are left for a dedicated acceptance-criteria pass.
 - Remaining PRD section 9 (natural-language prompt generation from UML).
+
+## 2026-06-18 — Located the UML prompt generation code (Section 9)
+
+**What changed**
+- No code change. This is Section 9's first (investigative) Implementation Task:
+  "Find the current UML prompt generation code". Located and recorded the relevant
+  code so the remaining Section 9 tasks (mode setting + natural-language
+  generation) have a precise map:
+  - **Generator:** `PromptGenerator` (`src/prompt/PromptGenerator.h` /
+    `PromptGenerator.cpp`) is a stateless static utility. Its single public entry
+    point `PromptGenerator::generate(DiagramCanvas*, PromptPreset)`
+    (`PromptGenerator.cpp:7`) dispatches on a `PromptPreset`
+    (`OverviewFirst`/`NamesFirst`/`Grouped`) to one of three private generators.
+  - **Current output is structured Markdown, NOT natural language.** All three
+    presets emit a "# <Diagram Type>" heading then Markdown lists/sections:
+    `ClassComponent` renders `**Fields**`/`**Methods**` bullet lists via
+    `ClassField::toString()`/`ClassMethod::toString()`
+    (`PromptGenerator.cpp:56-72`, `119-135`); every other component type is dumped
+    as its `toText()` inside a fenced code block (`:75`, `:102`, `:137`).
+    Connections render as `"from -> to (label)"` lines (`:37-43`, `:94-96`,
+    `:142-149`). There is currently NO natural-language mode and NO mode setting —
+    the only knob is the layout `PromptPreset`.
+  - **Diagram-type naming:** `PromptGenerator::getDiagramTypeName`
+    (`PromptGenerator.cpp:171`) maps `DiagramType` (incl. `TechStackDiagram`) to a
+    display string; it only affects the top heading.
+  - **Call sites / wiring:** `PromptWindow::updatePrompt()` calls
+    `PromptGenerator::generate(m_canvas, m_currentPreset)`
+    (`src/prompt/PromptWindow.cpp:63`); the preset is chosen in `OptionsPanel`'s
+    combo box (`src/widgets/OptionsPanel.cpp:29-31`) and pushed via
+    `MainWindow.cpp:115` (`m_promptWindow->setPreset(...)`). This is where a future
+    natural-language/raw-UML MODE selector would plug in (alongside, or feeding
+    into, the preset path).
+  - **Settings home for the mode:** the `Settings`/`AiSettings` model
+    (`src/Settings.h`) is the natural place to persist the new
+    `natural_language`/`raw_uml` prompt-generation mode (next unchecked task: "Add
+    a prompt generation mode setting").
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run) to confirm a green baseline before
+  recording findings: build succeeded, `1/1 Test #1: uml_tests ... Passed`, 100%
+  passed (3.00s). No production-code change in this task.
+
+**What remains (Section 9)**
+- Next unchecked: "Add a prompt generation mode setting"
+  (`natural_language` default + `raw_uml`), then natural-language generation for
+  classes / fields / methods / parameters / return types / inheritance /
+  associations / tech stack diagrams, preserve raw UML mode, and tests.

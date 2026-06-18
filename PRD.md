@@ -874,7 +874,7 @@ The Dog class inherits from the Animal class.
 
 ## Implementation Tasks
 
-* [ ] Find the current UML prompt generation code.
+* [x] Find the current UML prompt generation code.
 * [ ] Add a prompt generation mode setting.
 * [ ] Add natural language prompt generation for classes.
 * [ ] Add natural language prompt generation for fields.
