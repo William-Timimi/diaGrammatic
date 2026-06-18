@@ -2357,6 +2357,64 @@ private slots:
         QVERIFY(!error.isEmpty());
         QVERIFY(s.isEmpty());
     }
+
+    // Section 8: "Add snapshot creation after chat messages." The chat timeline
+    // stores the JSON of a full WorkspaceSnapshot captured from the live
+    // workspace; MainWindow::captureWorkspaceState(documents, activeIndex) is the
+    // pure capture logic behind it. It must record one DocumentSnapshot per open
+    // canvas (path/type/modified/serialized content) and the active index, and
+    // round-trip through JSON so the stored chat snapshot is restorable.
+    void captureFromLiveDocumentsMirrorsCanvases() {
+        DiagramCanvas classCanvas(DiagramType::ClassDiagram);
+        ClassComponent* dog = new ClassComponent();
+        dog->setId("class-1");
+        dog->setName("Dog");
+        classCanvas.addComponent(dog);
+        classCanvas.setModified(true);
+
+        DiagramCanvas useCaseCanvas(DiagramType::UseCaseDiagram);
+        useCaseCanvas.setModified(false);
+
+        const QList<DiagramCanvas*> documents = {&classCanvas, &useCaseCanvas};
+        WorkspaceSnapshot snapshot = MainWindow::captureWorkspaceState(documents, 1);
+
+        QCOMPARE(snapshot.documents.size(), 2);
+        QCOMPARE(snapshot.activeDocumentIndex, 1);
+
+        QCOMPARE(snapshot.documents[0].diagramType,
+                 static_cast<int>(DiagramType::ClassDiagram));
+        QCOMPARE(snapshot.documents[0].modified, true);
+        QCOMPARE(snapshot.documents[0].content,
+                 DiagramSerializer::serialize(&classCanvas));
+
+        QCOMPARE(snapshot.documents[1].diagramType,
+                 static_cast<int>(DiagramType::UseCaseDiagram));
+        QCOMPARE(snapshot.documents[1].modified, false);
+
+        // The captured snapshot survives the JSON the chat stores, and the active
+        // document's content reloads its component (the revert path).
+        QString error;
+        WorkspaceSnapshot back = WorkspaceSnapshot::fromJson(snapshot.toJson(), &error);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        QCOMPARE(back.documents.size(), 2);
+        QCOMPARE(back.activeDocumentIndex, 1);
+        QCOMPARE(back.documents[0].content, snapshot.documents[0].content);
+
+        DiagramCanvas restored(DiagramType::ClassDiagram);
+        restored.restoreFromSnapshot(back.documents[0].content);
+        QCOMPARE(restored.components().size(), 1);
+        QCOMPARE(restored.components().first()->id(), QString("class-1"));
+    }
+
+    // An out-of-range active index is clamped to -1 by the capture helper, just
+    // as it is on JSON parse.
+    void captureClampsOutOfRangeActiveIndex() {
+        DiagramCanvas canvas(DiagramType::ClassDiagram);
+        WorkspaceSnapshot snapshot =
+            MainWindow::captureWorkspaceState({&canvas}, 5);
+        QCOMPARE(snapshot.documents.size(), 1);
+        QCOMPARE(snapshot.activeDocumentIndex, -1);
+    }
 };
 
 // ===========================================================================

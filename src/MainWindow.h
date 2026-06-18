@@ -68,6 +68,7 @@
 #include <QString>
 #include "DiagramType.h"
 #include "TechManifest.h"
+#include "WorkspaceSnapshot.h"
 #include "widgets/ActionLogMessage.h"
 
 class DiagramCanvas;
@@ -99,6 +100,18 @@ public:
     // subfolder of the current working directory). Static so it can be unit
     // tested without constructing the window.
     static QString designsDirectory();
+
+    // Build a WorkspaceSnapshot from an explicit list of document canvases (in
+    // tab order) and the index of the active one (PRD Section 8). Each
+    // DocumentSnapshot records the canvas's file path, diagram type, modified
+    // flag, and its DiagramSerializer::serialize() content. `activeIndex` is
+    // stored as-is when in [0, documents.size()), otherwise clamped to -1.
+    // Static and free of any MainWindow state so the capture logic can be
+    // unit-tested by passing constructed canvases directly; the instance
+    // overload (captureWorkspaceState()) walks the live tabs and delegates here.
+    // Null entries in `documents` are skipped.
+    static WorkspaceSnapshot captureWorkspaceState(const QList<DiagramCanvas*>& documents,
+                                                   int activeIndex);
 
 private slots:
     // --- File menu ---
@@ -176,11 +189,13 @@ private slots:
 
     // Receiver for the ChatPanel's revertRequested signal. Reverts the workspace
     // to the snapshot captured immediately after the selected timeline entry: it
-    // reads ChatPanel::snapshotAt(index), restores it into the current canvas via
-    // DiagramCanvas::restoreFromSnapshot (which rebuilds the diagram and makes the
-    // revert undoable), and logs a "Reverted workspace" action to the chat. A
-    // no-op when the entry has no snapshot or there is no active diagram canvas.
-    // (First version reverts the current canvas only; PRD Section 6/8.)
+    // reads ChatPanel::snapshotAt(index) (a WorkspaceSnapshot JSON string), parses
+    // it, and restores the snapshot's active document content into the current
+    // canvas via DiagramCanvas::restoreFromSnapshot (which rebuilds the diagram
+    // and makes the revert undoable), then logs a "Reverted workspace" action to
+    // the chat. A no-op when the entry has no snapshot or there is no active
+    // diagram canvas. (First version reverts the current canvas only; restoring
+    // every document/tab is a later PRD Section 8 task.)
     void onChatRevertRequested(int index);
 
     // --- Diagram management (signal handlers) ---
@@ -246,12 +261,23 @@ private:
     // logAction(ActionLogMessage::savedDocument(name)).
     void logAction(const ActionLogMessage& action);
 
-    // Capture the current workspace state as an opaque snapshot string (the
-    // active canvas serialized via DiagramSerializer::serialize), so the chat
-    // timeline can store it alongside each message/action for revert-to-message
-    // (PRD Section 6/8). Returns an empty string when no diagram tab is active.
-    // Has no side effects on the canvas (no modified-flag change, no I/O).
+    // Capture the current workspace state as an opaque snapshot string, so the
+    // chat timeline can store it alongside each message/action for
+    // revert-to-message (PRD Section 6/8). The string is the JSON form of a full
+    // WorkspaceSnapshot (every open diagram tab plus the active index — see
+    // captureWorkspaceState()), so a stored entry captures the whole workspace,
+    // not just the active document. Returns an empty string when there are no
+    // open diagram tabs. Has no side effects on the canvas (no modified-flag
+    // change, no I/O).
     QString captureWorkspaceSnapshot();
+
+    // Capture the full multi-document workspace as a serializable
+    // WorkspaceSnapshot (PRD Section 8): one DocumentSnapshot per open diagram
+    // tab, in tab order, plus the index of the active document (or -1 when a
+    // non-diagram tab — e.g. the Prompt Generator — is active). Pure read of the
+    // live UI: no modified-flag change and no I/O. The string-based
+    // captureWorkspaceSnapshot() wraps this and serializes it to JSON.
+    WorkspaceSnapshot captureWorkspaceState();
 
     // Constructs a DiagramComponent of the given ComponentType with a sensible
     // default name and a fresh UUID id. Returns nullptr for an unknown type.

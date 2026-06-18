@@ -2722,3 +2722,53 @@
   tech-stack state from a snapshot; file-backed-change warnings; and tests. The
   per-canvas revert path already works for the active document.
 - Remaining PRD section 9 (natural-language prompts).
+
+## 2026-06-18 — Snapshot creation after chat messages (Section 8)
+
+**What changed**
+- Captured a full `WorkspaceSnapshot` from the live workspace and made it the
+  snapshot stored in the chat timeline after each message/action (PRD Section 8
+  "Add snapshot creation after chat messages"). Previously
+  `MainWindow::captureWorkspaceSnapshot()` returned only the active canvas's
+  `DiagramSerializer::serialize()` string; it now returns the JSON of a full
+  `WorkspaceSnapshot` (every open diagram tab + the active index), so each stored
+  chat entry captures the whole workspace rather than just one document.
+- Added two new `MainWindow` methods (`src/MainWindow.h` / `.cpp`):
+  - `WorkspaceSnapshot captureWorkspaceState()` — instance method that walks the
+    tab widget, `qobject_cast`-filters out the permanent Prompt Generator tab, and
+    records each `DiagramCanvas` plus the active document's index.
+  - `static WorkspaceSnapshot captureWorkspaceState(const QList<DiagramCanvas*>&, int)`
+    — pure capture logic (file path / diagram type / modified flag /
+    serialized content per canvas; active index clamped to [-1, n)). Public +
+    static so it is unit-testable without constructing the GUI window.
+  `captureWorkspaceSnapshot()` now wraps the instance overload and serializes to
+  JSON (empty string when there are no open documents).
+- Updated `MainWindow::onChatRevertRequested()` to parse the stored
+  `WorkspaceSnapshot` JSON and restore the snapshot's ACTIVE document content into
+  the current canvas (keeping the existing single-canvas revert working with the
+  new richer format). Restoring every tab / tech-stack selections remains a later
+  Section 8 task. Updated the header docs for all three methods and the revert
+  slot, and added the `WorkspaceSnapshot.h` include to both files.
+
+**Tests/checks run**
+- Added `TestWorkspaceSnapshot::captureFromLiveDocumentsMirrorsCanvases` and
+  `::captureClampsOutOfRangeActiveIndex` in `tests/test_main.cpp`: build two
+  canvases (a modified ClassDiagram with a component + an unmodified
+  UseCaseDiagram), assert `MainWindow::captureWorkspaceState(documents, active)`
+  records both with the right type/modified/serialized content and active index,
+  that it round-trips through `toJson()`/`fromJson()`, that the active document's
+  content reloads its component via `restoreFromSnapshot` (the revert path), and
+  that an out-of-range active index clamps to -1.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.49s).
+- The MainWindow tab-walking instance method is GUI-bound (needs a live window),
+  so it is verified by inspection; the pure static helper it delegates to is the
+  one pinned by the new tests.
+
+**What remains (Section 8)**
+- Next unchecked: snapshot creation after AI operations, then after important
+  user actions; the revert-from-selected-message UI polish; full multi-document /
+  tech-stack restore from a snapshot; file-backed-change warnings; and further
+  tests.
+- Remaining PRD section 9 (natural-language prompts).

@@ -18,6 +18,7 @@
 #include "ai/AiOperationApplier.h"
 #include "prompt/PromptWindow.h"
 #include "serialization/DiagramSerializer.h"
+#include "WorkspaceSnapshot.h"
 #include "components/DiagramComponent.h"
 #include "components/ClassComponent.h"
 #include "components/InterfaceComponent.h"
@@ -800,10 +801,48 @@ void MainWindow::showSettingsDialog() {
 }
 
 QString MainWindow::captureWorkspaceSnapshot() {
-    DiagramCanvas* canvas = currentCanvas();
-    if (!canvas)
+    WorkspaceSnapshot snapshot = captureWorkspaceState();
+    if (snapshot.isEmpty())
         return QString();
-    return DiagramSerializer::serialize(canvas);
+    return QString::fromUtf8(snapshot.toJson());
+}
+
+WorkspaceSnapshot MainWindow::captureWorkspaceState() {
+    // Walk every tab in order; the qobject_cast filters out the permanent
+    // Prompt Generator tab (a PromptWindow, not a DiagramCanvas) so only real
+    // documents are captured. The active document index is the position of the
+    // currently-selected canvas within that filtered list, or -1 when a
+    // non-diagram tab is active.
+    QList<DiagramCanvas*> documents;
+    DiagramCanvas* active = currentCanvas();
+    int activeIndex = -1;
+    for (int i = 0; i < m_tabWidget->count(); ++i) {
+        DiagramCanvas* canvas = qobject_cast<DiagramCanvas*>(m_tabWidget->widget(i));
+        if (!canvas)
+            continue;
+        if (canvas == active)
+            activeIndex = documents.size();
+        documents.append(canvas);
+    }
+    return captureWorkspaceState(documents, activeIndex);
+}
+
+WorkspaceSnapshot MainWindow::captureWorkspaceState(const QList<DiagramCanvas*>& documents,
+                                                    int activeIndex) {
+    WorkspaceSnapshot snapshot;
+    for (DiagramCanvas* canvas : documents) {
+        if (!canvas)
+            continue;
+        DocumentSnapshot doc;
+        doc.filePath = canvas->filePath();
+        doc.diagramType = static_cast<int>(canvas->diagramType());
+        doc.modified = canvas->isModified();
+        doc.content = DiagramSerializer::serialize(canvas);
+        snapshot.documents.append(doc);
+    }
+    snapshot.activeDocumentIndex =
+        (activeIndex >= 0 && activeIndex < snapshot.documents.size()) ? activeIndex : -1;
+    return snapshot;
 }
 
 void MainWindow::logAction(const ActionLogMessage& action) {
@@ -909,16 +948,24 @@ void MainWindow::onChatRevertRequested(int index) {
         return;
 
     // Restore the workspace snapshot captured immediately after the selected
-    // timeline entry (empty when that entry had no snapshot).
-    const QString snapshot = m_chatPanel->snapshotAt(index);
-    if (snapshot.isEmpty())
+    // timeline entry (empty when that entry had no snapshot). The stored string
+    // is a full WorkspaceSnapshot JSON; this first version reverts only the
+    // active document's content into the current canvas (restoring every tab is
+    // a later Section 8 task).
+    const QString snapshotJson = m_chatPanel->snapshotAt(index);
+    if (snapshotJson.isEmpty())
+        return;
+
+    WorkspaceSnapshot snapshot = WorkspaceSnapshot::fromJson(snapshotJson.toUtf8());
+    if (snapshot.activeDocumentIndex < 0 ||
+        snapshot.activeDocumentIndex >= snapshot.documents.size())
         return;
 
     DiagramCanvas* canvas = currentCanvas();
     if (!canvas)
         return;
 
-    canvas->restoreFromSnapshot(snapshot);
+    canvas->restoreFromSnapshot(snapshot.documents[snapshot.activeDocumentIndex].content);
 
     // Reverting logs a new action in the chat (PRD Section 6/8). logAction()
     // captures a fresh snapshot of the now-restored canvas for this entry.
