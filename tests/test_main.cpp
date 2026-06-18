@@ -2054,6 +2054,16 @@ void TestTechManifest::loadShippedLocatesAndParses() {
 
 // ===========================================================================
 
+// A Qt message handler that records every emitted log line, used by the
+// "tokens are not printed in logs" test (Section 4) to assert that no
+// token-handling code path leaks a secret into qDebug/qInfo/qWarning/qCritical.
+namespace {
+QStringList g_capturedLogMessages;
+void capturingMessageHandler(QtMsgType, const QMessageLogContext&, const QString& msg) {
+    g_capturedLogMessages.append(msg);
+}
+}  // namespace
+
 // Settings model/schema (Section 4): defaults, JSON round-trip, and lenient /
 // invalid parsing. Pure data model — file I/O and OS paths are separate tasks.
 class TestSettings : public QObject {
@@ -2456,6 +2466,54 @@ private slots:
         // Existing file is loaded, not overwritten with defaults.
         QCOMPARE(s.ai.enabledProvider, QString(AiProvider::Ollama));
         QCOMPARE(s.ai.ollamaModel, QStringLiteral("llama3"));
+    }
+
+    void tokensAreNotPrintedInLogs() {
+        // Section 4 security: "Tokens are not printed directly in logs." Capture
+        // everything the app sends to qDebug/qInfo/qWarning/qCritical while
+        // exercising every code path that handles a configured token, then assert
+        // none of the distinctive secrets ever appear in the captured output.
+        const QString claudeToken = QStringLiteral("sk-ant-LOGLEAK-claude-0001");
+        const QString openAiToken = QStringLiteral("sk-oai-LOGLEAK-openai-0002");
+
+        QtMessageHandler previous = qInstallMessageHandler(capturingMessageHandler);
+        g_capturedLogMessages.clear();
+
+        // 1. Settings save/load round trip with tokens populated.
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.path() + "/settings.json";
+        Settings s;
+        s.ai.enabledProvider = AiProvider::Claude;
+        s.ai.claudeApiToken = claudeToken;
+        s.ai.openAiApiToken = openAiToken;
+        QVERIFY(s.save(path));
+        Settings reloaded = Settings::load(path);
+        QCOMPARE(reloaded.ai.claudeApiToken, claudeToken);  // round-trips...
+
+        // 2. A failing save (inaccessible path) — its error string must not leak.
+        const QString blocker = dir.path() + "/blocker";
+        QFile bf(blocker);
+        QVERIFY(bf.open(QIODevice::WriteOnly));
+        bf.write("x");
+        bf.close();
+        QString saveError;
+        QVERIFY(!s.save(blocker + "/settings.json", &saveError));
+
+        // 3. Constructing token-bearing AI clients must not log the token either.
+        ClaudeAiClient claude(claudeToken);
+        OpenAiClient openai(openAiToken);
+        QVERIFY(claude.isEnabled());
+        QVERIFY(openai.isEnabled());
+
+        qInstallMessageHandler(previous);
+
+        // ...yet across all of the above, no captured log line contains a token.
+        const QString allLogs = g_capturedLogMessages.join('\n');
+        QVERIFY2(!allLogs.contains(claudeToken),
+                 "Claude token leaked into a log message");
+        QVERIFY2(!allLogs.contains(openAiToken),
+                 "OpenAI token leaked into a log message");
     }
 };
 

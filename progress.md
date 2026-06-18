@@ -4695,3 +4695,35 @@
 - Next unchecked acceptance criterion: tokens are not printed directly in logs.
   The remaining work spans other sections (AI provider interface, chat window,
   structured responses, snapshots, natural-language prompt details).
+
+## 2026-06-18 — Verify tokens are not printed directly in logs (Section 4)
+
+**What changed**
+- Backed Section 4's last security acceptance criterion "Tokens are not printed
+  directly in logs." No production code needed to change: the app does no logging
+  of tokens (no qDebug/qInfo/qWarning/qCritical anywhere that touches a token),
+  and the AI clients already scrub any provider/transport error string through
+  `AiClient::maskToken()` before surfacing it.
+- Added `TestSettings::tokensAreNotPrintedInLogs()` to `tests/test_main.cpp`. It
+  installs a capturing `qInstallMessageHandler` (via a new namespace-scoped
+  `capturingMessageHandler` that records every log line), then exercises every
+  token-handling path — Settings `save()`/`load()` round trip with both tokens
+  populated, a failing save to an inaccessible path (so its error string is
+  produced), and construction of token-bearing `ClaudeAiClient`/`OpenAiClient` —
+  restores the previous handler, and asserts none of the distinctive secrets ever
+  appear in the captured output.
+- Checked off "Tokens are not printed directly in logs" in PRD.md (Section 4
+  Acceptance Criteria). This completes all Section 4 acceptance criteria.
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs on PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.42s).
+
+**What remains**
+- Section 4 is fully checked off. Remaining unchecked work spans Section 5 (AI
+  provider interface acceptance criteria), Section 6 (chat window send/display/
+  timestamps/select/revert), Section 7 (structured-response parsing/validation
+  and replace_file/create_file apply, failure reporting, snapshots), Section 8
+  (snapshot creation triggers, revert logging/file-safety), and Section 9
+  (per-element natural-language description acceptance criteria).
