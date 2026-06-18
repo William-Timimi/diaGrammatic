@@ -5521,3 +5521,16 @@
   types, method arguments, inheritance, associations, tech stack summaries, and
   deterministic-prompt verification (their generators and tests already exist and
   await the same verify-and-tick pass).
+
+## Verify method return types are described in natural language (PRD Section 9)
+
+**What changed:** No code change was required. `PromptGenerator::returnTypeToNaturalLanguage(const ClassMethod&)` (src/prompt/PromptGenerator.cpp:447) already renders a deterministic English sentence for a method's return type:
+- `"The bark method returns void."` for a void return
+- `"The area method returns int."` for a typed return
+- `"The bark method has no declared return type."` when no return type is set
+- empty string for a nameless method
+It is composed into the whole-document natural-language prompt by `naturalLanguage()`. Verified the acceptance criterion (PRD line 868) is satisfied and checked it off.
+
+**Tests/checks run:** `mingw32-make test` (full ctest suite) — 100% passed, 0 failed (3.18s). Existing coverage: `returnTypeToNaturalLanguageDescribesVoid`, `returnTypeToNaturalLanguageDescribesTypedReturn`, `returnTypeToNaturalLanguageReportsNoReturnType`, `returnTypeToNaturalLanguageReturnsEmptyForNamelessMethod` (tests/test_main.cpp:5080+), plus the end-to-end assertion `out.contains("The bark method returns void.")` (line 5266).
+
+**What remains:** PRD Section 9 acceptance still unchecked: method arguments, inheritance relationships, associations, tech stack natural-language summary, and deterministic-prompt testing (lines 869-873). Their generators are already implemented; these are verification items.

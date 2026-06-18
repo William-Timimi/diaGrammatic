@@ -865,7 +865,7 @@ The Dog class inherits from the Animal class.
 * [x] Class names are described in natural language.
 * [x] Fields/attributes are described in natural language.
 * [x] Methods are described in natural language.
-* [ ] Method return types are described in natural language.
+* [x] Method return types are described in natural language.
 * [ ] Method arguments are described in natural language.
 * [ ] Inheritance relationships are described in natural language.
 * [ ] Associations are described in natural language where possible.
