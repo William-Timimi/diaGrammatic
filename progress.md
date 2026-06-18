@@ -1,5 +1,33 @@
 # Progress Log
 
+## 2026-06-18 — Verify the app can apply `replace_file` operations (Section 7)
+
+**What changed**
+- No code change. This ticks the next unchecked Section 7 acceptance criterion,
+  "The app can apply `replace_file` operations." The behavior is already
+  implemented and tested end to end:
+  - `AiOperationApplier::applyOne()` handles `replace_file`
+    (`src/ai/AiOperationApplier.cpp:211-245`): it enforces path safety, requires
+    an EXISTING non-directory target, then truncates and rewrites the file with
+    the operation's UTF-8 content. Missing target or a directory target yield a
+    clear failure (`create_file` is the separate "make a new file" operation).
+- Checked off "The app can apply `replace_file` operations" in PRD.md (Section 7
+  Acceptance Criteria).
+
+**Tests/checks run**
+- `mingw32-make test` — full suite builds and passes (1/1 ctest, 0 failures).
+- Pinned by `TestAiOperationApplier` in `tests/test_main.cpp`:
+  - `replaceFileOverwritesExistingFile` — seeds a file, applies `replace_file`,
+    asserts the new content is on disk.
+  - `replaceFileFailsWhenTargetMissing` — `replace_file` against a non-existent
+    path reports a clear failure and does NOT create the file.
+
+**What remains**
+- Section 7 acceptance criteria still unchecked: apply `create_file` operations,
+  failed operations reported clearly, and snapshots before/after AI changes.
+- Sections 8 (snapshots/revert) and 9 (natural-language UML descriptions) have
+  remaining acceptance criteria.
+
 ## 2026-06-18 — Verify user can type and send messages (Section 6)
 
 **What changed**

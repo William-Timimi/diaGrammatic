@@ -708,7 +708,7 @@ Rules:
 * [x] Invalid JSON is shown as an error without crashing.
 * [x] The chat displays the `message` field.
 * [x] The app does not display raw patch content as the main chat response unless requested.
-* [ ] The app can apply `replace_file` operations.
+* [x] The app can apply `replace_file` operations.
 * [ ] The app can apply `create_file` operations.
 * [x] The app can apply `delete_file` operations.
 * [x] The app can apply `patch_file` operations.
