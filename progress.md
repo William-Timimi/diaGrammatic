@@ -1,5 +1,47 @@
 # Progress Log
 
+## 2026-06-18 — Prompt-mode selector in the Settings dialog (Section 9)
+
+**What changed**
+- Added a "Prompt Generation" section to `SettingsDialog`
+  (`src/widgets/SettingsDialog.{h,cpp}`) with a `Prompt mode:` drop-down
+  (`m_promptModeCombo`) offering "Natural language" (`natural_language`) and
+  "Raw UML" (`raw_uml`). Like the provider combo, each item carries its on-disk
+  mode string as userData so `currentSettings()` reads it back without parsing
+  the label.
+- `setSettings()` now selects the combo entry matching `settings.prompt.mode`,
+  falling back to natural language when the stored mode is invalid (mirrors the
+  provider combo's fallback). `currentSettings()` now writes
+  `settings.prompt.mode` from the combo — previously it built a fresh `Settings`
+  and silently reset `prompt.mode` to the default, so saving from the dialog
+  would have discarded any persisted raw-UML choice. This wires up the Section 9
+  acceptance criterion "the user can choose natural language or raw UML mode in
+  settings"; the load/save backend and the MainWindow re-read of
+  `Settings::loadOrCreateDefaults().prompt.mode` after `showSettingsDialog()`
+  were already in place, so the chosen mode takes effect without a restart.
+- Updated the `SettingsDialog` header docs (class overview +
+  setSettings/currentSettings comments).
+
+**Tests/checks run**
+- Added two cases to `TestSettingsDialog` in `tests/test_main.cpp`:
+  `promptModeRoundTripsThroughTheCombo` (raw_uml and natural_language both
+  survive the model<->widget round trip) and
+  `invalidPromptModeFallsBackToNaturalLanguageInTheCombo`.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.36s).
+- Checked off the Section 9 acceptance criterion "The user can choose natural
+  language or raw UML mode in settings" in PRD.md.
+
+**What remains**
+- Section 9 acceptance criteria describing each UML construct in natural language
+  (classes, fields, methods, return types, parameters, inheritance, associations,
+  tech stack) and "generated prompts remain deterministic enough to test" are
+  still unchecked boxes (the generators and their tests exist; the boxes just
+  haven't been ticked).
+- Remaining acceptance-criteria boxes across Sections 4–8 (settings file
+  lifecycle, AI interface, chat window, structured responses, snapshots/revert).
+
 ## 2026-06-18 — Wire prompt-mode dispatch (Section 9 / Phase 8)
 
 **What changed**

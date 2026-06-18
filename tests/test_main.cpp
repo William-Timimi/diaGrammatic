@@ -2679,6 +2679,30 @@ private slots:
         }
         QCOMPARE(masked, 2);
     }
+
+    void promptModeRoundTripsThroughTheCombo() {
+        // The user can choose the prompt mode in settings (Section 9): the
+        // raw_uml selection survives the model<->widget mapping, and the dialog
+        // no longer drops prompt.mode back to the default.
+        Settings in;
+        in.prompt.mode = PromptMode::RawUml;
+        SettingsDialog dlg(in);
+        QCOMPARE(dlg.currentSettings().prompt.mode, QString(PromptMode::RawUml));
+
+        Settings natural;
+        natural.prompt.mode = PromptMode::NaturalLanguage;
+        dlg.setSettings(natural);
+        QCOMPARE(dlg.currentSettings().prompt.mode,
+                 QString(PromptMode::NaturalLanguage));
+    }
+
+    void invalidPromptModeFallsBackToNaturalLanguageInTheCombo() {
+        Settings in;
+        in.prompt.mode = "yaml";  // not a valid prompt mode
+        SettingsDialog dlg(in);
+        QCOMPARE(dlg.currentSettings().prompt.mode,
+                 QString(PromptMode::NaturalLanguage));
+    }
 };
 
 // ===========================================================================

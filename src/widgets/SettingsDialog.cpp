@@ -59,6 +59,22 @@ SettingsDialog::SettingsDialog(const Settings& initial, QWidget* parent)
 
     layout->addLayout(form);
 
+    // Prompt-generation section (Section 9): choose natural language vs raw UML.
+    auto* promptHeading = new QLabel("<b>Prompt Generation</b>", this);
+    layout->addWidget(promptHeading);
+
+    auto* promptForm = new QFormLayout();
+
+    // Prompt-mode drop-down. The userData carries the on-disk mode string so
+    // currentSettings() can read it back without parsing the label.
+    m_promptModeCombo = new QComboBox(this);
+    m_promptModeCombo->addItem("Natural language",
+                               QString(PromptMode::NaturalLanguage));
+    m_promptModeCombo->addItem("Raw UML", QString(PromptMode::RawUml));
+    promptForm->addRow("Prompt mode:", m_promptModeCombo);
+
+    layout->addLayout(promptForm);
+
     auto* buttons = new QDialogButtonBox(
         QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
     connect(buttons, &QDialogButtonBox::accepted, this, &SettingsDialog::onAccept);
@@ -79,6 +95,12 @@ void SettingsDialog::setSettings(const Settings& settings) {
     m_openAiTokenEdit->setText(settings.ai.openAiApiToken);
     m_ollamaUrlEdit->setText(settings.ai.ollamaBaseUrl);
     m_ollamaModelEdit->setText(settings.ai.ollamaModel);
+
+    const QString mode = settings.prompt.isValidMode()
+                             ? settings.prompt.mode
+                             : QString(PromptMode::NaturalLanguage);
+    int modeIdx = m_promptModeCombo->findData(mode);
+    m_promptModeCombo->setCurrentIndex(modeIdx >= 0 ? modeIdx : 0);
 }
 
 Settings SettingsDialog::currentSettings() const {
@@ -88,6 +110,7 @@ Settings SettingsDialog::currentSettings() const {
     settings.ai.openAiApiToken = m_openAiTokenEdit->text().trimmed();
     settings.ai.ollamaBaseUrl = m_ollamaUrlEdit->text().trimmed();
     settings.ai.ollamaModel = m_ollamaModelEdit->text().trimmed();
+    settings.prompt.mode = m_promptModeCombo->currentData().toString();
     return settings;
 }
 
