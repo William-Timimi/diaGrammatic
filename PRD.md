@@ -761,7 +761,7 @@ A workspace snapshot should include enough information to restore:
 * [x] The user can select a chat message and revert to the state immediately after that message.
 * [x] Reverting restores the visible workspace.
 * [x] Reverting restores tech stack diagram selections.
-* [ ] Reverting logs a new chat action.
+* [x] Reverting logs a new chat action.
 * [ ] Reverting does not corrupt saved files.
 * [x] If file contents would be changed by revert, the user is warned or the behavior is clearly documented.
 

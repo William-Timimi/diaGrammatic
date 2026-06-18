@@ -5444,3 +5444,11 @@
 **Tests/checks run:** `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0 with both kit `bin` dirs on PATH) — full build succeeded; ctest suite `uml_tests` passed (100%, 0 failures, 3.60s).
 
 **What remains (Section 8):** Unchecked acceptance criteria: reverting logs a new chat action; reverting does not corrupt saved files. Section 9 also has remaining natural-language description criteria. Both appear largely implemented and should be verified/checked off one at a time.
+
+## 2026-06-18 — Verify reverting logs a new chat action (PRD Section 8)
+
+**What changed:** Checked off the Section 8 acceptance criterion "Reverting logs a new chat action." No code change was required — the behavior is already implemented and tested. `MainWindow::onChatRevertRequested` (src/MainWindow.cpp:1093) finishes a confirmed revert with `logAction(ActionLogMessage::revertedWorkspace())`, which appends a fresh `RevertedWorkspace` entry (carrying a snapshot of the now-restored workspace) to the chat timeline. Coverage: `TestChatPanel::revertLogsANewActionInTheChat` (tests/test_main.cpp:4574) replays that final logAction step on a real `ChatPanel`, asserting the timeline grows by one entry, the new entry renders the "Reverted workspace" label, and it carries its own snapshot; `ActionLogMessage::revertedWorkspace().typeLabel()` is also pinned (tests/test_main.cpp:4823).
+
+**Tests/checks run:** `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0 with both kit `bin` dirs on PATH) — full build succeeded; ctest suite `uml_tests` passed (100%, 0 failures, 3.60s).
+
+**What remains (Section 8):** One unchecked acceptance criterion: "Reverting does not corrupt saved files." Section 9 also has remaining natural-language description criteria. Both appear largely implemented and should be verified/checked off one at a time.
