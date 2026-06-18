@@ -6148,3 +6148,39 @@ build succeeded, ctest `uml_tests` passed (1/1, 100%, 4.37s).
 "Log AI changes" tracking boxes still unchecked, plus Phase 7 snapshot/revert
 tracking boxes — their detailed feature sections are already complete; these are
 catch-up ticks to verify next.
+
+---
+
+## 2026-06-18 — Verify and check off "Apply safe file/workspace operations" (PRD Phase 6)
+
+**What changed:** Verified that applying the model's proposed file/workspace
+operations is fully implemented; checked off the lagging tracking box in PRD.md
+Section 10, Phase 6. No source changes — the detailed Section 7 (whose
+operation-application tasks and "can apply replace_file/create_file/delete_file/
+patch_file/update_workspace_document" criteria are complete) already covers this;
+the implementation-order box just lagged.
+
+**Verification:**
+- Applier: `src/ai/AiOperationApplier.{h,cpp}` owns the application framework —
+  `apply(response, workspaceRoot)` iterates `operations` in order, enforces path
+  safety via `resolveSafePath` (rejects empty/absolute/drive-rooted paths and any
+  `..` escape before any I/O), dispatches each op to its per-type handler, and
+  returns an `ApplyReport` of per-op `OperationOutcome`s. All five types are
+  implemented: `replace_file`, `create_file`, `delete_file`, `patch_file`
+  (unified-diff, all-or-nothing per file), and `update_workspace_document`
+  (upsert). A failed op records its reason and never stops the rest — never
+  crashes.
+- Wiring: `MainWindow::onChatMessageSubmitted` (src/MainWindow.cpp:1022-1024)
+  calls `AiOperationApplier::apply(structured, designsDirectory())` when the
+  response has operations, then logs each applied op as an "Applied AI diff"
+  action and surfaces each failure as a system message (1036-1048).
+- Tests: `TestAiOperationApplier` (tests/test_main.cpp ~3409) covers
+  resolveSafePath accept/reject cases, unsupported-type and path-escape
+  rejection, and the per-type apply behaviors.
+
+**Tests/checks run:** `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0 added to
+PATH) — build succeeded, ctest `uml_tests` passed (1/1, 100%, 3.70s).
+
+**What remains (PRD Phase 6):** "Log AI changes" tracking box still unchecked,
+plus Phase 7 snapshot/revert tracking boxes — their detailed feature sections
+are already complete; these are catch-up ticks to verify next.

@@ -938,7 +938,7 @@ Claude should work through these in small commits.
 
 * [x] Add structured AI system prompt.
 * [x] Parse structured JSON responses.
-* [ ] Apply safe file/workspace operations.
+* [x] Apply safe file/workspace operations.
 * [x] Display user-facing messages correctly.
 * [ ] Log AI changes.
 
