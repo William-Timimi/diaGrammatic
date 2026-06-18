@@ -2922,6 +2922,49 @@ private slots:
                  QStringLiteral("sk-openai-typed-secret"));
     }
 
+    // Backs Section 4's "Ollama base URL and model can be saved." Drives the
+    // actual Ollama URL and model line edits (located by their placeholders, as a
+    // user would type into them) rather than going through setSettings(), then
+    // collects, persists, and reloads from disk to confirm both typed values
+    // survived the round trip.
+    void ollamaBaseUrlAndModelCanBeSaved() {
+        QTemporaryDir tmp;
+        QVERIFY(tmp.isValid());
+        const QString path = tmp.path() + "/settings.json";
+
+        SettingsDialog dlg{Settings{}};
+
+        // Find the Ollama URL and model fields by their placeholder text.
+        QLineEdit* urlEdit = nullptr;
+        QLineEdit* modelEdit = nullptr;
+        for (QLineEdit* e : dlg.findChildren<QLineEdit*>()) {
+            if (e->placeholderText() == QStringLiteral("http://localhost:11434"))
+                urlEdit = e;
+            else if (e->placeholderText() == QStringLiteral("e.g. llama3"))
+                modelEdit = e;
+        }
+        QVERIFY2(urlEdit, "Ollama base URL field not found");
+        QVERIFY2(modelEdit, "Ollama model field not found");
+        urlEdit->setText(QStringLiteral("http://typed-host:5678"));
+        modelEdit->setText(QStringLiteral("mistral"));
+
+        // Collect-then-save, exactly as onAccept() does.
+        Settings collected = dlg.currentSettings();
+        QCOMPARE(collected.ai.ollamaBaseUrl,
+                 QStringLiteral("http://typed-host:5678"));
+        QCOMPARE(collected.ai.ollamaModel, QStringLiteral("mistral"));
+        QString error = "preset";
+        QVERIFY2(collected.save(path, &error), qPrintable(error));
+        QVERIFY(error.isEmpty());
+
+        // Reload from disk: both typed Ollama values must have been persisted.
+        Settings reloaded = Settings::load(path, &error);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        QCOMPARE(reloaded.ai.ollamaBaseUrl,
+                 QStringLiteral("http://typed-host:5678"));
+        QCOMPARE(reloaded.ai.ollamaModel, QStringLiteral("mistral"));
+    }
+
     // Backs Section 4's "the app saves settings when changed": the dialog's OK
     // handler collects currentSettings() and persists it via Settings::save().
     // Here we drive that exact data path (minus the hardcoded OS path) -- start

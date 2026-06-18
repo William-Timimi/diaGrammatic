@@ -4667,3 +4667,31 @@
   tokens are not printed directly in logs. The underlying save/load logic is
   implemented and tested — these remaining items are verification/check-off
   tasks.
+
+## 2026-06-18 — Verify Ollama base URL and model can be saved (Section 4)
+
+**What changed**
+- Backed Section 4's acceptance criterion "Ollama base URL and model can be
+  saved." The save/load path is already implemented (SettingsDialog collects the
+  Ollama URL/model into `Settings::ai.ollamaBaseUrl`/`ollamaModel` and persists
+  them via `Settings::save()`).
+- Added `TestSettingsDialog::ollamaBaseUrlAndModelCanBeSaved()` to
+  `tests/test_main.cpp`, mirroring the existing `claudeTokenCanBeSaved()` /
+  `openAiTokenCanBeSaved()` tests. It locates the actual Ollama URL line edit
+  (placeholder "http://localhost:11434") and model line edit (placeholder
+  "e.g. llama3") and types into them as a user would, then collects via
+  `currentSettings()`, saves to a temp file, reloads, and asserts both typed
+  values survived the round trip.
+- No production code changed — this was a verification/check-off task.
+- Checked off "Ollama base URL and model can be saved" in PRD.md (Section 4
+  Acceptance Criteria).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs on PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.37s).
+
+**What remains (Section 4)**
+- Next unchecked acceptance criterion: tokens are not printed directly in logs.
+  The remaining work spans other sections (AI provider interface, chat window,
+  structured responses, snapshots, natural-language prompt details).

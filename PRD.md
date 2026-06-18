@@ -468,7 +468,7 @@ ollama
 * [x] Users can select `none`, `claude`, `openai`, or `ollama` as the enabled provider.
 * [x] Claude token can be saved.
 * [x] ChatGPT/OpenAI token can be saved.
-* [ ] Ollama base URL and model can be saved.
+* [x] Ollama base URL and model can be saved.
 * [ ] Tokens are not printed directly in logs.
 
 ## Implementation Tasks
