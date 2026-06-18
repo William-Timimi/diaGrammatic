@@ -166,6 +166,31 @@ public:
     // Returns an empty string when the method has no name.
     static QString returnTypeToNaturalLanguage(const ClassMethod& method);
 
+    // Natural-language description of a single INHERITANCE relationship (Section 9
+    // "natural_language" prompt mode). Renders one readable English sentence for a
+    // generalization (class inheritance) or realization (interface implementation)
+    // edge, given the two endpoint names and the connection's type.
+    //
+    // `subclassName` is the deriving/implementing class (the connection's `from`
+    // endpoint); `superclassName` is the base class or implemented interface (the
+    // connection's `to` endpoint). Both are used verbatim (trimmed); when a name is
+    // empty the endpoint is referred to as "unnamed class"/"unnamed interface".
+    //
+    // Only ConnectionType::Generalization and ConnectionType::Realization express an
+    // inheritance relationship; every other ConnectionType (associations,
+    // dependencies, etc.) is the concern of separate generators and yields an empty
+    // string here.
+    //
+    // OUTPUT FORMAT (deterministic, one sentence):
+    //   - Generalization:        "The Dog class inherits from the Animal class."
+    //   - Realization:           "The Dog class implements the Drawable interface."
+    //   - empty superclass name: "The Dog class inherits from an unnamed class."
+    //   - empty subclass name:   "The unnamed class inherits from the Animal class."
+    // Returns an empty string for any non-inheritance ConnectionType.
+    static QString inheritanceToNaturalLanguage(const QString& subclassName,
+                                                const QString& superclassName,
+                                                ConnectionType type);
+
 private:
     // Implementations of the three presets described above.
     static QString generateOverviewFirst(DiagramCanvas* canvas);

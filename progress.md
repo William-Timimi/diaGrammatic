@@ -1,5 +1,42 @@
 # Progress Log
 
+## 2026-06-18 — Natural language prompt generation for inheritance (Section 9)
+
+**What changed**
+- Added `PromptGenerator::inheritanceToNaturalLanguage(subclassName, superclassName, type)`
+  (declared in `src/prompt/PromptGenerator.h`, implemented in the `.cpp`),
+  following the plain-data style of the existing class/field/method generators
+  (it takes endpoint names + a `ConnectionType` rather than a live `Connection`,
+  so it is deterministic and testable without constructing QGraphicsItems). It
+  renders one English sentence for an inheritance edge:
+  - `Generalization` → `"The Dog class inherits from the Animal class."`
+  - `Realization` → `"The Dog class implements the Drawable interface."`
+  - empty endpoint name → "unnamed class"/"an unnamed class"/"an unnamed interface".
+  Every other `ConnectionType` (associations, dependencies, messages, etc.)
+  returns an empty string — those are the concern of the separate associations
+  generator (next unchecked Section 9 task). The `subclassName` maps to a
+  connection's `from` endpoint and `superclassName` to its `to` endpoint (the
+  `to` end carries the hollow-triangle generalization decoration in
+  `Connection::paint`).
+- Documented the new function in the header.
+
+**Tests/checks run**
+- Added five cases to `TestPromptGenerator` in `tests/test_main.cpp`:
+  `inheritanceToNaturalLanguageDescribesGeneralization`, `...DescribesRealization`,
+  `...HandlesEmptySuperclassName`, `...HandlesEmptySubclassName`, and
+  `...ReturnsEmptyForNonInheritanceType`.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.94s).
+- Checked off "Add natural language prompt generation for inheritance" in PRD.md
+  (Section 9 Implementation Tasks).
+
+**What remains (Section 9)**
+- Still unchecked: natural language generation for associations and tech stack
+  diagrams; preserve raw UML output mode; and the Section 9
+  tests/verification-notes task.
+- Remaining PRD sections 5–8 acceptance criteria and Section 9 items above.
+
 ## 2026-06-18 — Natural language prompt generation for return types (Section 9)
 
 **What changed**

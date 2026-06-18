@@ -348,6 +348,37 @@ QString PromptGenerator::returnTypeToNaturalLanguage(const ClassMethod& method) 
     return QString("%1 returns %2.").arg(subject, returnType);
 }
 
+QString PromptGenerator::inheritanceToNaturalLanguage(const QString& subclassName,
+                                                      const QString& superclassName,
+                                                      ConnectionType type) {
+    // Only generalization and realization express an inheritance relationship;
+    // other connection kinds are described by separate generators.
+    if (type != ConnectionType::Generalization &&
+        type != ConnectionType::Realization) {
+        return QString();
+    }
+
+    const QString subTrimmed = subclassName.trimmed();
+    const QString subLabel = subTrimmed.isEmpty()
+        ? QStringLiteral("unnamed class")
+        : QString("%1 class").arg(subTrimmed);
+
+    const QString superTrimmed = superclassName.trimmed();
+
+    if (type == ConnectionType::Realization) {
+        const QString superLabel = superTrimmed.isEmpty()
+            ? QStringLiteral("an unnamed interface")
+            : QString("the %1 interface").arg(superTrimmed);
+        return QString("The %1 implements %2.").arg(subLabel, superLabel);
+    }
+
+    // Generalization (inheritance).
+    const QString superLabel = superTrimmed.isEmpty()
+        ? QStringLiteral("an unnamed class")
+        : QString("the %1 class").arg(superTrimmed);
+    return QString("The %1 inherits from %2.").arg(subLabel, superLabel);
+}
+
 QString PromptGenerator::getDiagramTypeName(DiagramType type) {
     switch (type) {
         case DiagramType::ClassDiagram:

@@ -4418,6 +4418,35 @@ private slots:
         m.returnType = "void";
         QVERIFY(PromptGenerator::returnTypeToNaturalLanguage(m).isEmpty());
     }
+
+    void inheritanceToNaturalLanguageDescribesGeneralization() {
+        QCOMPARE(PromptGenerator::inheritanceToNaturalLanguage(
+                     "Dog", "Animal", ConnectionType::Generalization),
+                 QString("The Dog class inherits from the Animal class."));
+    }
+
+    void inheritanceToNaturalLanguageDescribesRealization() {
+        QCOMPARE(PromptGenerator::inheritanceToNaturalLanguage(
+                     "Dog", "Drawable", ConnectionType::Realization),
+                 QString("The Dog class implements the Drawable interface."));
+    }
+
+    void inheritanceToNaturalLanguageHandlesEmptySuperclassName() {
+        QCOMPARE(PromptGenerator::inheritanceToNaturalLanguage(
+                     "Dog", "", ConnectionType::Generalization),
+                 QString("The Dog class inherits from an unnamed class."));
+    }
+
+    void inheritanceToNaturalLanguageHandlesEmptySubclassName() {
+        QCOMPARE(PromptGenerator::inheritanceToNaturalLanguage(
+                     "", "Animal", ConnectionType::Generalization),
+                 QString("The unnamed class inherits from the Animal class."));
+    }
+
+    void inheritanceToNaturalLanguageReturnsEmptyForNonInheritanceType() {
+        QVERIFY(PromptGenerator::inheritanceToNaturalLanguage(
+                    "Dog", "Owner", ConnectionType::Association).isEmpty());
+    }
 };
 
 // ===========================================================================
