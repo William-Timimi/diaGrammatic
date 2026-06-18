@@ -370,7 +370,7 @@ Suggested manifest:
 * [x] Deselecting a technology removes or hides its logo from the canvas.
 * [x] Technology logos also appear in the left toolbar.
 * [x] Users can add a text label/text box associated with a selected technology.
-* [ ] Logo assets are stored locally.
+* [x] Logo assets are stored locally.
 * [ ] A technology manifest maps categories, names, IDs, and logo paths.
 * [x] The tech stack diagram can be saved and loaded.
 
