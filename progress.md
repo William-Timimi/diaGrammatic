@@ -4461,3 +4461,36 @@
 - Next unchecked: natural-language generation for return types, inheritance,
   associations and tech stack diagrams; preserving the raw UML output mode; and
   wiring the mode into the generator/prompt window.
+
+## 2026-06-18 — Verify the app saves settings when changed (Section 4)
+
+**What changed**
+- Backed Section 4's acceptance criterion "The app saves settings when changed"
+  with an end-to-end test of the exact data path `SettingsDialog::onAccept()`
+  uses: change values in the dialog, collect via `currentSettings()`, persist via
+  `Settings::save()`, then reload from disk and confirm the CHANGED values round-
+  trip identically.
+- Added `TestSettingsDialog::changedSettingsArePersistedAndReloadIdentically()`
+  in `tests/test_main.cpp`. It opens the dialog on default settings, changes the
+  enabled provider, Claude token, Ollama base URL/model, and prompt mode via
+  `setSettings()`, saves the collected model to a `QTemporaryDir` path (so the
+  real OS settings file is never touched), reloads with `Settings::load()`, and
+  asserts every changed field persisted.
+- No production code changed: the save-on-change wiring already existed
+  (`onAccept()` -> `currentSettings()` -> `Settings::save()`); this task only
+  added the missing observable-behavior coverage and checked the criterion off.
+- Checked off "The app saves settings when changed" in PRD.md (Section 4
+  Acceptance Criteria).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.49s).
+
+**What remains (Section 4)**
+- Next unchecked acceptance criteria: missing-settings-file handling creates
+  defaults; invalid settings files handled gracefully; the schema includes an AI
+  section; provider selection (none/claude/openai/ollama); saving each token /
+  Ollama URL+model; and tokens not printed in logs. The underlying load/save and
+  schema logic is implemented and tested at the model level — these remaining
+  items are verification/check-off tasks.

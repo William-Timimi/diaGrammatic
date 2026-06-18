@@ -2740,6 +2740,42 @@ private slots:
         QCOMPARE(dlg.currentSettings().prompt.mode,
                  QString(PromptMode::NaturalLanguage));
     }
+
+    // Backs Section 4's "the app saves settings when changed": the dialog's OK
+    // handler collects currentSettings() and persists it via Settings::save().
+    // Here we drive that exact data path (minus the hardcoded OS path) -- start
+    // from defaults, change values in the dialog, collect, save to a test file,
+    // and confirm the CHANGED values were written and read back identically.
+    void changedSettingsArePersistedAndReloadIdentically() {
+        QTemporaryDir tmp;
+        QVERIFY(tmp.isValid());
+        const QString path = tmp.path() + "/settings.json";
+
+        // Open the dialog on default settings, then change several fields.
+        SettingsDialog dlg{Settings{}};
+        Settings changed;
+        changed.ai.enabledProvider = AiProvider::Claude;
+        changed.ai.claudeApiToken = "sk-changed";
+        changed.ai.ollamaBaseUrl = "http://host:4242";
+        changed.ai.ollamaModel = "llama3";
+        changed.prompt.mode = PromptMode::RawUml;
+        dlg.setSettings(changed);
+
+        // The same collect-then-save that onAccept() performs.
+        Settings collected = dlg.currentSettings();
+        QString error = "preset";
+        QVERIFY2(collected.save(path, &error), qPrintable(error));
+        QVERIFY(error.isEmpty());
+
+        // Reload from disk: every changed field must have been persisted.
+        Settings reloaded = Settings::load(path, &error);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        QCOMPARE(reloaded.ai.enabledProvider, QString(AiProvider::Claude));
+        QCOMPARE(reloaded.ai.claudeApiToken, QStringLiteral("sk-changed"));
+        QCOMPARE(reloaded.ai.ollamaBaseUrl, QStringLiteral("http://host:4242"));
+        QCOMPARE(reloaded.ai.ollamaModel, QStringLiteral("llama3"));
+        QCOMPARE(reloaded.prompt.mode, QString(PromptMode::RawUml));
+    }
 };
 
 // ===========================================================================

@@ -461,7 +461,7 @@ ollama
 
 * [x] The app creates a settings file in the correct OS-specific location.
 * [x] The app loads settings on startup.
-* [ ] The app saves settings when changed.
+* [x] The app saves settings when changed.
 * [ ] Missing settings files are handled by creating default settings.
 * [ ] Invalid settings files are handled gracefully.
 * [ ] The settings schema includes an AI section.
