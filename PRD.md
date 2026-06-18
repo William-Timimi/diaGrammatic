@@ -928,7 +928,7 @@ Claude should work through these in small commits.
 
 ## Phase 5: Chat UI
 
-* [ ] Add minimisable bottom chat panel.
+* [x] Add minimisable bottom chat panel.
 * [ ] Add user messages.
 * [ ] Add AI messages.
 * [ ] Add action logging.

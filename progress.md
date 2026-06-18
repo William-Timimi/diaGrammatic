@@ -5991,3 +5991,34 @@ built), full ctest suite passed (1/1, uml_tests, 3.6s).
 unchecked (Phase 5 chat-UI items, Phase 6 structured-AI items, Phase 7
 snapshots/revert), though their detailed feature sections are already marked
 complete — these are tracking-checklist catch-ups to verify and tick off next.
+
+---
+
+## 2026-06-18 — Verify and check off "Add minimisable bottom chat panel" (PRD Phase 5)
+
+**What changed:** Verified the minimisable bottom chat panel is fully
+implemented; checked off the lagging tracking box in PRD.md Section 10, Phase 5.
+No source changes — the detailed Section 6 (whose criteria/tasks for the chat
+panel and minimise/expand are complete) already covers this; the
+implementation-order box just lagged.
+
+**Verification:**
+- `src/widgets/ChatPanel.{h,cpp}` is the panel: a header bar with title + a
+  minimise/expand toggle button over a content area (scrollable message list +
+  input box). `setMinimised()`/`toggleMinimised()` collapse to just the header
+  strip and restore the content view, emitting `minimisedChanged()`;
+  `isMinimised()` exposes state.
+- It sits at the BOTTOM of the editor page: MainWindow creates it
+  (`src/MainWindow.cpp:185`) and adds it to the editor page's vertical layout
+  below the tabs/toolbar (`MainWindow.cpp:188`).
+- Tests: `TestChatPanel` in `tests/test_main.cpp` (lines ~4383–4425) cover the
+  default expanded state, `setMinimised(true/false)` hiding/showing content and
+  emitting, the no-op same-state path, and `toggleMinimised()` flipping state.
+
+**Tests/checks run:** `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0) — build
+succeeded (ninja no-op), ctest `uml_tests` passed (1/1, 100%, 3.49s).
+
+**What remains (PRD Phase 5):** "Add user messages", "Add AI messages",
+"Add action logging" tracking boxes still unchecked, plus Phase 6
+structured-AI and Phase 7 snapshot/revert tracking boxes — their detailed
+feature sections are already complete; these are catch-up ticks to verify next.
