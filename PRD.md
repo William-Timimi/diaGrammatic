@@ -528,7 +528,7 @@ AiResponse
 ## Acceptance Criteria
 
 * [x] There is a provider-agnostic AI interface.
-* [ ] Claude is implemented behind the interface.
+* [x] Claude is implemented behind the interface.
 * [ ] OpenAI/ChatGPT is implemented behind the interface.
 * [ ] Ollama is implemented behind the interface.
 * [ ] If AI provider is `none`, attempts to send messages fail gracefully.
