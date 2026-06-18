@@ -912,7 +912,7 @@ Claude should work through these in small commits.
 
 * [x] Add tech stack diagram document type.
 * [x] Add technology manifest.
-* [ ] Add logo assets.
+* [x] Add logo assets.
 * [ ] Add grouped left toolbar.
 * [ ] Add checkbox selection.
 * [x] Render selected logos on the canvas.

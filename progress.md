@@ -5909,3 +5909,31 @@ build succeeded, ctest `uml_tests` passed (100%, 0 failed, 3.34s).
 "Add checkbox selection" — bookkeeping boxes duplicating completed work under
 Section 3, to be verified and ticked one at a time. Plus remaining summary boxes
 in Phases 5, 6, 7.
+
+---
+
+## 2026-06-18 — Verify and check off "Add logo assets" (PRD Phase 3)
+
+**What changed:** Verified the "Add logo assets" task is already implemented;
+checked it off in PRD.md Section 10, Phase 3. No source changes needed — fully
+covered by Section 3 (whose "Add a local tech logo asset directory" and "Add an
+initial set of technology logos" implementation tasks, and the "Logo assets are
+stored locally" acceptance criterion, are complete).
+
+**Verification:**
+- `assets/tech_logos/` holds 105 local SVG logos plus a README. Filenames are
+  lowercase snake_case (e.g. `aws_lambda.svg`, `aspnet_core.svg`, `cpp.svg`).
+- The shipped `assets/tech_manifest.json` (107 technologies) references 105
+  unique logo paths — two logos are shared by technologies appearing in more
+  than one category (e.g. Kotlin, DynamoDB). Checked every `logo` path in the
+  manifest resolves to an existing file on disk: all present, none missing, no
+  remote/hotlinked URLs.
+- Tests: `tests/test_main.cpp::TestTechManifest` validates the shipped manifest
+  parses and that each referenced logo asset exists on disk.
+
+**Tests run:** `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0 on PATH) — full
+build succeeded, ctest `uml_tests` passed (100%, 0 failed, 3.48s).
+
+**What remains (PRD Phase 3):** "Add grouped left toolbar", "Add checkbox
+selection" — bookkeeping boxes duplicating completed work under Section 3, to be
+verified and ticked one at a time. Plus remaining summary boxes in Phases 5, 6, 7.
