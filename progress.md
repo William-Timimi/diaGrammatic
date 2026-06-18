@@ -1,5 +1,45 @@
 # Progress Log
 
+## 2026-06-18 — Verify app creates settings file in OS-specific location (Section 4)
+
+**What changed**
+- No code change. This ticks the first unchecked Section 4 acceptance criterion,
+  "The app creates a settings file in the correct OS-specific location." (All
+  Section 4 *implementation tasks* are already checked; the unchecked boxes are
+  acceptance criteria.) The behavior is already in place at two levels:
+  - OS-specific path: `Settings::filePath()` (`src/Settings.cpp:115`) resolves
+    `settings.json` under `QStandardPaths::AppConfigLocation`, which nests beneath
+    the org/app names set in `main()` — `app.setOrganizationName("UML Tools")` /
+    `app.setApplicationName("UML Prompt Generator")` (`src/main.cpp:9-10`) —
+    yielding e.g. `%APPDATA%/UML Tools/UML Prompt Generator/settings.json` on
+    Windows.
+  - Create-when-missing: `Settings::loadOrCreateDefaults()` (`src/Settings.cpp:157`)
+    writes a fresh defaults file (creating the parent folder via `save()`) when the
+    file does not yet exist.
+  - App wiring: the `MainWindow` constructor calls `Settings::loadOrCreateDefaults()`
+    with no path (`src/MainWindow.cpp:126`), so on startup the app actually creates
+    the settings file at the OS-specific `filePath()` when it is absent.
+- Checked off "The app creates a settings file in the correct OS-specific location"
+  in PRD.md (Section 4 Acceptance Criteria).
+
+**Tests/checks run**
+- The criterion is pinned by two tests in `tests/test_main.cpp`:
+  `TestSettings::filePathIsOsSpecificAndNamedSettingsJson` (`:2141`) asserts
+  `filePath()` is `settings.json` under the standard `AppConfigLocation` (org/app
+  nested) and that merely resolving the path does not create the file, and
+  `TestSettings::loadOrCreateDefaultsWritesDefaultsWhenMissing` (`:2285`) asserts a
+  missing nested path is created and reloads back to defaults.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.64s).
+
+**What remains**
+- Section 4 acceptance criteria still unchecked: loads settings on startup, saves
+  on change, missing/invalid file handling, AI schema section, provider selection,
+  per-provider token/URL save, and tokens-not-logged.
+- Remaining acceptance-criteria boxes across Sections 4–9 and the Section 10 Phase
+  ordering checkboxes.
+
 ## 2026-06-18 — Verify technology manifest maps categories/names/IDs/logo paths (Section 3)
 
 **What changed**

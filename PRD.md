@@ -459,7 +459,7 @@ ollama
 
 ## Acceptance Criteria
 
-* [ ] The app creates a settings file in the correct OS-specific location.
+* [x] The app creates a settings file in the correct OS-specific location.
 * [ ] The app loads settings on startup.
 * [ ] The app saves settings when changed.
 * [ ] Missing settings files are handled by creating default settings.
