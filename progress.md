@@ -5875,3 +5875,37 @@ build succeeded, ctest `uml_tests` passed (100%, 0 failed, 3.10s).
 "Add grouped left toolbar", "Add checkbox selection" — all bookkeeping boxes
 duplicating completed work under Section 3, to be verified and ticked one at a
 time. Plus remaining summary boxes in Phases 5, 6, 7.
+
+---
+
+## 2026-06-18 — Verify and check off "Add technology manifest" (PRD Phase 3)
+
+**What changed:** Verified the "Add technology manifest" task is already
+implemented; checked it off in PRD.md Section 10, Phase 3. No source changes
+needed — fully covered by Section 3 (whose "Add a technology manifest format"
+implementation task and "A technology manifest maps categories, names, IDs, and
+logo paths" acceptance criterion are complete).
+
+**Verification:**
+- Canonical manifest ships at `assets/tech_manifest.json` — 107 technologies
+  across 13 categories, each entry mapping `id` (lowercase snake_case), `name`,
+  `category`, and repo-relative `logo` path.
+- `src/TechManifest.{h,cpp}` is the parser/lookup type. The header fully
+  documents the JSON format and field rules. API: `fromJson`, `fromFile`,
+  `shippedManifestPath`/`loadShipped`/`shippedAssetPrefix`, plus `entries`,
+  `categories` (first-seen order), `entriesInCategory`, `entryById`. Parsing is
+  lenient about unknown fields but strict about required ones (skips
+  invalid/duplicate-id entries, records them in the error string); malformed
+  top-level docs yield an empty manifest with a non-empty error.
+- Tests: `tests/test_main.cpp::TestTechManifest` (line ~1880) — parses
+  entries/categories/lookup, skips invalid entries while loading the rest,
+  rejects malformed documents, and validates the shipped
+  `assets/tech_manifest.json` parses and its logo assets exist.
+
+**Tests run:** `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0 on PATH) — full
+build succeeded, ctest `uml_tests` passed (100%, 0 failed, 3.34s).
+
+**What remains (PRD Phase 3):** "Add logo assets", "Add grouped left toolbar",
+"Add checkbox selection" — bookkeeping boxes duplicating completed work under
+Section 3, to be verified and ticked one at a time. Plus remaining summary boxes
+in Phases 5, 6, 7.
