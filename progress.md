@@ -1,5 +1,45 @@
 # Progress Log
 
+## 2026-06-18 — Verify tech stack diagram page can be created/opened (Section 3)
+
+**What changed**
+- No code change. This task ticks the first unchecked Section 3 acceptance
+  criterion, "A tech stack diagram page can be created/opened." (All Section 3
+  *implementation tasks* are already checked; the unchecked boxes are acceptance
+  criteria.) The behavior is already in place:
+  - Create: `MainWindow::newDiagram()` (`src/MainWindow.cpp:613-645`) offers
+    "Tech Stack Diagram" in the New Diagram picker, maps it to
+    `DiagramType::TechStackDiagram`, and adds a tab built by
+    `createDiagramCanvas()`. `createDiagramCanvas(DiagramType::TechStackDiagram)`
+    (`src/MainWindow.cpp:487-488`) constructs the dedicated, connection-less
+    `TechStackCanvas`.
+  - Open: `loadDesignsFolder()` (`src/MainWindow.cpp:592`) and `openDiagram()`
+    both build the canvas via
+    `createDiagramCanvas(DiagramSerializer::diagramTypeOf(filePath))`, so a saved
+    tech stack `.uml` reopens into a `TechStackCanvas`.
+  - Pinned by `TestSerializer::techStackDiagramSavesAndLoads`
+    (`tests/test_main.cpp:652-681`): a `TechStackCanvas` with `TechLogoComponent`s
+    saves, is detected as `DiagramType::TechStackDiagram`, and reloads into a fresh
+    `TechStackCanvas` with both logos intact.
+- Checked off "A tech stack diagram page can be created/opened" in PRD.md
+  (Section 3 Acceptance Criteria).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.49s).
+- The New Diagram picker is a `QInputDialog` GUI interaction, so the create flow's
+  dialog step is verified by inspection; the open/round-trip is covered by the
+  automated test above.
+
+**What remains**
+- Section 3 acceptance criteria still unchecked: "The page has no connection/edge
+  tools," "The left toolbar is grouped into technology sections," "Logo assets are
+  stored locally," and "A technology manifest maps categories, names, IDs, and
+  logo paths."
+- Remaining acceptance-criteria boxes across Sections 4–9 and the Section 10 Phase
+  ordering checkboxes.
+
 ## 2026-06-18 — Verify UML documents still use `.uml` (Section 2)
 
 **What changed**
