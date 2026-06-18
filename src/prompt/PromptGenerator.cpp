@@ -379,6 +379,55 @@ QString PromptGenerator::inheritanceToNaturalLanguage(const QString& subclassNam
     return QString("The %1 inherits from %2.").arg(subLabel, superLabel);
 }
 
+QString PromptGenerator::associationToNaturalLanguage(const QString& fromName,
+                                                      const QString& toName,
+                                                      const QString& label,
+                                                      ConnectionType type) {
+    // Only the association-style relationships are described here; inheritance
+    // (Generalization/Realization) and the other connection kinds are handled by
+    // separate generators.
+    if (type != ConnectionType::Association &&
+        type != ConnectionType::Aggregation &&
+        type != ConnectionType::Composition &&
+        type != ConnectionType::Dependency) {
+        return QString();
+    }
+
+    const QString fromTrimmed = fromName.trimmed();
+    const QString fromLabel = fromTrimmed.isEmpty()
+        ? QStringLiteral("The unnamed class")
+        : QString("The %1 class").arg(fromTrimmed);
+
+    const QString toTrimmed = toName.trimmed();
+    const QString toLabel = toTrimmed.isEmpty()
+        ? QStringLiteral("an unnamed class")
+        : QString("the %1 class").arg(toTrimmed);
+
+    QString sentence;
+    switch (type) {
+        case ConnectionType::Aggregation:
+            sentence = QString("%1 aggregates %2.").arg(fromLabel, toLabel);
+            break;
+        case ConnectionType::Composition:
+            sentence = QString("%1 is composed of %2.").arg(fromLabel, toLabel);
+            break;
+        case ConnectionType::Dependency:
+            sentence = QString("%1 depends on %2.").arg(fromLabel, toLabel);
+            break;
+        case ConnectionType::Association:
+        default:
+            sentence = QString("%1 is associated with %2.").arg(fromLabel, toLabel);
+            break;
+    }
+
+    const QString labelTrimmed = label.trimmed();
+    if (!labelTrimmed.isEmpty()) {
+        sentence += QString(" The relationship is labeled \"%1\".").arg(labelTrimmed);
+    }
+
+    return sentence;
+}
+
 QString PromptGenerator::getDiagramTypeName(DiagramType type) {
     switch (type) {
         case DiagramType::ClassDiagram:

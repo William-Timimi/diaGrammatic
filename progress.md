@@ -1,5 +1,42 @@
 # Progress Log
 
+## 2026-06-18 — Natural language prompt generation for associations (Section 9)
+
+**What changed**
+- Added `PromptGenerator::associationToNaturalLanguage(fromName, toName, label, type)`
+  (declared in `src/prompt/PromptGenerator.h`, implemented in the `.cpp`),
+  following the same plain-data style as the inheritance generator (endpoint
+  names + an optional label + a `ConnectionType`, so it is deterministic and
+  testable without live `Connection`/QGraphicsItems). It renders one English
+  sentence for the non-inheritance class relationships:
+  - `Association` → `"The Dog class is associated with the Owner class."`
+  - `Aggregation` → `"The Car class aggregates the Wheel class."`
+  - `Composition` → `"The House class is composed of the Room class."`
+  - `Dependency`  → `"The Order class depends on the Product class."`
+  - empty endpoint name → "unnamed class" (article adjusted per position).
+  When the connection has a non-empty `label`, a second sentence is appended:
+  ` The relationship is labeled "<label>".`. Every other `ConnectionType`
+  (Generalization/Realization belong to the inheritance generator; messages,
+  transitions, include/extend, etc.) returns an empty string. The `fromName`
+  maps to a connection's `from` endpoint and `toName` to its `to` endpoint.
+- Documented the new function in the header.
+
+**Tests/checks run**
+- Added seven cases to `TestPromptGenerator` in `tests/test_main.cpp`:
+  `associationToNaturalLanguageDescribesAssociation`, `...DescribesAggregation`,
+  `...DescribesComposition`, `...DescribesDependency`, `...AppendsLabel`,
+  `...HandlesEmptyNames`, and `...ReturnsEmptyForNonAssociationType`.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.33s).
+- Checked off "Add natural language prompt generation for associations" in PRD.md
+  (Section 9 Implementation Tasks).
+
+**What remains (Section 9)**
+- Still unchecked: natural language generation for tech stack diagrams; preserve
+  raw UML output mode; and the Section 9 tests/verification-notes task.
+- Remaining PRD sections 5–8 acceptance criteria and Section 9 items above.
+
 ## 2026-06-18 — Natural language prompt generation for inheritance (Section 9)
 
 **What changed**

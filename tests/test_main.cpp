@@ -4447,6 +4447,51 @@ private slots:
         QVERIFY(PromptGenerator::inheritanceToNaturalLanguage(
                     "Dog", "Owner", ConnectionType::Association).isEmpty());
     }
+
+    void associationToNaturalLanguageDescribesAssociation() {
+        QCOMPARE(PromptGenerator::associationToNaturalLanguage(
+                     "Dog", "Owner", "", ConnectionType::Association),
+                 QString("The Dog class is associated with the Owner class."));
+    }
+
+    void associationToNaturalLanguageDescribesAggregation() {
+        QCOMPARE(PromptGenerator::associationToNaturalLanguage(
+                     "Car", "Wheel", "", ConnectionType::Aggregation),
+                 QString("The Car class aggregates the Wheel class."));
+    }
+
+    void associationToNaturalLanguageDescribesComposition() {
+        QCOMPARE(PromptGenerator::associationToNaturalLanguage(
+                     "House", "Room", "", ConnectionType::Composition),
+                 QString("The House class is composed of the Room class."));
+    }
+
+    void associationToNaturalLanguageDescribesDependency() {
+        QCOMPARE(PromptGenerator::associationToNaturalLanguage(
+                     "Order", "Product", "", ConnectionType::Dependency),
+                 QString("The Order class depends on the Product class."));
+    }
+
+    void associationToNaturalLanguageAppendsLabel() {
+        QCOMPARE(PromptGenerator::associationToNaturalLanguage(
+                     "Dog", "Owner", "owns", ConnectionType::Association),
+                 QString("The Dog class is associated with the Owner class. "
+                         "The relationship is labeled \"owns\"."));
+    }
+
+    void associationToNaturalLanguageHandlesEmptyNames() {
+        QCOMPARE(PromptGenerator::associationToNaturalLanguage(
+                     "Dog", "", "", ConnectionType::Association),
+                 QString("The Dog class is associated with an unnamed class."));
+        QCOMPARE(PromptGenerator::associationToNaturalLanguage(
+                     "", "Owner", "", ConnectionType::Association),
+                 QString("The unnamed class is associated with the Owner class."));
+    }
+
+    void associationToNaturalLanguageReturnsEmptyForNonAssociationType() {
+        QVERIFY(PromptGenerator::associationToNaturalLanguage(
+                    "Dog", "Animal", "", ConnectionType::Generalization).isEmpty());
+    }
 };
 
 // ===========================================================================

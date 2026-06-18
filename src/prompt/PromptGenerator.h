@@ -191,6 +191,36 @@ public:
                                                 const QString& superclassName,
                                                 ConnectionType type);
 
+    // Natural-language description of a single ASSOCIATION-style relationship
+    // (Section 9 "natural_language" prompt mode). Renders one readable English
+    // sentence for the non-inheritance class relationships — plain association,
+    // aggregation, composition and dependency — given the two endpoint names, an
+    // optional connection label, and the connection's type.
+    //
+    // `fromName` is the source/owning endpoint (the connection's `from`); `toName`
+    // is the target endpoint (the connection's `to`). Both are used verbatim
+    // (trimmed); when a name is empty the endpoint is referred to as "unnamed
+    // class". `label` is the connection's optional label text; when non-empty a
+    // second sentence is appended: ` The relationship is labeled "<label>".`
+    //
+    // Only the association-style ConnectionTypes below produce a sentence; every
+    // other ConnectionType (Generalization/Realization are the inheritance
+    // generator's concern; messages, transitions, include/extend, etc.) yields an
+    // empty string here.
+    //
+    // OUTPUT FORMAT (deterministic, one sentence, plus the optional label sentence):
+    //   - Association:  "The Dog class is associated with the Owner class."
+    //   - Aggregation:  "The Car class aggregates the Wheel class."
+    //   - Composition:  "The House class is composed of the Room class."
+    //   - Dependency:   "The Order class depends on the Product class."
+    //   - empty target name:  "The Dog class is associated with an unnamed class."
+    //   - empty source name:  "The unnamed class is associated with the Owner class."
+    // Returns an empty string for any non-association ConnectionType.
+    static QString associationToNaturalLanguage(const QString& fromName,
+                                                const QString& toName,
+                                                const QString& label,
+                                                ConnectionType type);
+
 private:
     // Implementations of the three presets described above.
     static QString generateOverviewFirst(DiagramCanvas* canvas);
