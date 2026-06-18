@@ -5053,3 +5053,34 @@
   select a previous message; revert-to-message restores the workspace, updates the
   canvas/document state, and logs a new action. Sections 7, 8, and 9 also have
   remaining unchecked items.
+
+## 2026-06-18 — Verify user messages appear in the chat (Section 6)
+
+**What changed**
+- Backed Section 6's acceptance criterion "User messages appear in the chat." No
+  production code changed: `MainWindow::onChatMessageSubmitted()`
+  (`src/MainWindow.cpp:949`) already appends the submitted text to the timeline as
+  a `ChatMessage::user(text)` "You" entry before contacting any provider, and the
+  ChatPanel's `messageSubmitted` signal is wired to that slot in
+  `setupEditorPage()` (`src/MainWindow.cpp:398`).
+- Added an end-to-end regression test
+  `TestChatPanel::submittedUserMessageAppearsInTimeline()` in
+  `tests/test_main.cpp`. It constructs a real `MainWindow` (with
+  `QStandardPaths` test mode enabled so the startup settings load is hermetic and
+  the AI provider defaults to "none"), finds the `ChatPanel`, types into the input
+  field via `setInputText()`, and submits with `sendCurrentMessage()`. It asserts
+  the user's message appears as the first timeline entry ("You" + the body text)
+  and that the input field is cleared. No network call occurs (the "none" provider
+  returns early after echoing the user message and adding a System notice).
+- Checked off the criterion in PRD.md (Section 6 Acceptance Criteria).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs on PATH): build succeeded, `1/1 Test #1: uml_tests ... Passed`,
+  100% passed (3.58s).
+
+**What remains (Section 6)**
+- Remaining unchecked acceptance criteria: AI messages appear in the chat; each
+  message/action has a timestamp; user can select a previous message; revert-to-
+  message restores the workspace, updates the canvas/document state, and logs a new
+  action. Sections 7, 8, and 9 also have remaining unchecked items.

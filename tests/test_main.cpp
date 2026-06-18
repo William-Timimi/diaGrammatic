@@ -4513,6 +4513,40 @@ private slots:
         }
         QStandardPaths::setTestModeEnabled(prevTestMode);
     }
+
+    // Section 6 acceptance criterion: "User messages appear in the chat." Drives a
+    // real MainWindow end-to-end: submitting text through the ChatPanel's input
+    // (which emits messageSubmitted, wired to MainWindow::onChatMessageSubmitted)
+    // must echo the user's message into the timeline as a "You" entry. Runs in
+    // QStandardPaths test mode so the startup settings load is hermetic and the AI
+    // provider defaults to "none" — the slot appends the user message then a
+    // "System" not-configured notice, with no network call.
+    void submittedUserMessageAppearsInTimeline() {
+        const bool prevTestMode = QStandardPaths::isTestModeEnabled();
+        QStandardPaths::setTestModeEnabled(true);
+        {
+            MainWindow window;
+
+            ChatPanel* chat = window.findChild<ChatPanel*>();
+            QVERIFY(chat != nullptr);
+            QCOMPARE(chat->messageCount(), 0);
+
+            // Type into the input field and submit, exactly as the user would.
+            chat->setInputText("draw a Dog class");
+            chat->sendCurrentMessage();
+
+            // The user's message is echoed into the timeline as a "You" entry with
+            // its text. (A "System" not-configured notice follows it because the
+            // default provider is "none".)
+            QVERIFY(chat->messageCount() >= 1);
+            QVERIFY(chat->messageTextAt(0).contains("You"));
+            QVERIFY(chat->messageTextAt(0).contains("draw a Dog class"));
+
+            // The input field is cleared after a successful submit.
+            QVERIFY(chat->inputText().isEmpty());
+        }
+        QStandardPaths::setTestModeEnabled(prevTestMode);
+    }
 };
 
 // ===========================================================================
