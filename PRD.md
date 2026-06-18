@@ -702,7 +702,7 @@ Rules:
 
 ## Acceptance Criteria
 
-* [ ] The app has a system prompt for structured AI responses.
+* [x] The app has a system prompt for structured AI responses.
 * [ ] AI responses are requested as structured JSON.
 * [ ] The app validates AI JSON before applying changes.
 * [ ] Invalid JSON is shown as an error without crashing.

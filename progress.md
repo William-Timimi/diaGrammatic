@@ -5276,3 +5276,36 @@
   failed-op reporting, snapshots around AI changes), 8 (snapshot creation timing,
   select-and-revert, revert logging/no-corruption), and 9 (per-element natural
   language UML descriptions).
+
+---
+
+## Section 7 — The app has a system prompt for structured AI responses
+
+**What changed**
+- Wired the structured-response system prompt into the live chat request.
+  Previously `StructuredAiPrompt::systemPrompt()` existed and was unit-tested,
+  but `MainWindow::onChatMessageSubmitted` built its `AiRequest` without setting
+  `systemPrompt`, so the provider was never actually instructed to reply with the
+  `{message, operations, warnings, summary}` JSON the parser/applier downstream
+  expect. Now `request.systemPrompt = StructuredAiPrompt::systemPrompt();` is set
+  before sending (`src/MainWindow.cpp`), and added the `#include
+  "ai/StructuredAiPrompt.h"`. Updated the surrounding comment that had claimed the
+  prompt was a "later task."
+- Checked off the Section 7 acceptance criterion "The app has a system prompt for
+  structured AI responses" in PRD.md.
+
+**Tests/checks run**
+- The prompt content is already covered by `TestStructuredAiPrompt`
+  (deterministic/non-empty, JSON-only + schema fields, key rules). The wiring
+  itself lives inside a GUI slot that calls a real network client, so it is
+  verified by inspection rather than a new unit test.
+- Built and ran the full suite via `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0,
+  both kit `bin` dirs on PATH): build succeeded, `1/1 Test #1: uml_tests ...
+  Passed`, 100% passed (4.11s).
+
+**What remains (Section 7)**
+- Unchecked acceptance criteria: AI responses are requested as structured JSON;
+  validate AI JSON before applying; invalid JSON shown as error without crashing;
+  apply `replace_file`/`create_file`; failed operations reported clearly;
+  snapshots created before/after AI changes. Sections 8 and 9 also have remaining
+  unchecked items.

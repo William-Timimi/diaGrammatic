@@ -15,6 +15,7 @@
 #include "ai/AiTypes.h"
 #include "ai/StructuredAiResponseParser.h"
 #include "ai/StructuredAiResponse.h"
+#include "ai/StructuredAiPrompt.h"
 #include "ai/AiOperationApplier.h"
 #include "prompt/PromptWindow.h"
 #include "serialization/DiagramSerializer.h"
@@ -967,10 +968,13 @@ void MainWindow::onChatMessageSubmitted(const QString& text) {
         return;
     }
 
-    // Single-turn request for now: the running conversation, workspace context,
-    // and the structured-response system prompt are added by later Section 6/7
-    // tasks. sendMessage() blocks on a local event loop but never throws.
+    // Single-turn request for now: the running conversation and workspace context
+    // are added by later tasks. The structured-response system prompt (PRD
+    // Section 7) is attached here so the provider is instructed to reply with the
+    // {message, operations, warnings, summary} JSON the parser/applier below
+    // expect. sendMessage() blocks on a local event loop but never throws.
     AiRequest request;
+    request.systemPrompt = StructuredAiPrompt::systemPrompt();
     request.messages.append(AiRequest::userMessage(text));
 
     AiResponse response = client->sendMessage(request);
