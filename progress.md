@@ -5810,3 +5810,35 @@ succeeded, ctest `uml_tests` passed (100%, 0 failed, 2.65s). Coverage includes
 (explicitly "Backs Section 4's 'the app saves settings when changed'").
 
 **What remains (PRD Phase 2):** "Add AI settings section".
+
+---
+
+## 2026-06-18 — Verify and check off "Add AI settings section" (PRD Phase 2)
+
+**What changed:** Verified the "Add AI settings section" task is already
+implemented; checked it off in PRD.md Section 10, Phase 2. No source changes
+needed — this was the last unchecked Phase 2 summary box and is fully covered by
+Section 4 (all of whose tasks/criteria are complete).
+
+**Verification:**
+- `src/widgets/SettingsDialog.{h,cpp}` provides the AI-configuration form: an
+  enabled-provider drop-down with the four valid providers (None / Claude /
+  OpenAI / Ollama, backed by `AiProvider::*`), a Claude API-token field, an
+  OpenAI/ChatGPT token field, and Ollama base-URL and model fields. Token fields
+  use `QLineEdit::Password` echo (masked) with a "Show tokens" toggle.
+  `setSettings()`/`currentSettings()` are the pure model<->widget mapping.
+- The dialog is wired into the app via `MainWindow::showSettingsDialog()`
+  (`src/MainWindow.cpp:820`), which loads current settings, opens the dialog
+  (persists on OK via `Settings::save()`), and re-applies the prompt mode.
+- Tests: `tests/test_main.cpp::TestSettingsDialog` (line ~2894) exercises the AI
+  section — provider population/selection round-trips, token fields, Ollama
+  URL/model, masking, and save-then-reload from disk.
+
+**Tests run:** `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0 on PATH) — full
+build succeeded, ctest `uml_tests` passed (100%, 0 failed, 3.58s).
+
+**What remains:** Phase 2 is now fully checked. Remaining unchecked summary boxes
+live in Phases 3 (tech stack diagram type/manifest/logos/toolbar/checkboxes), 5
+(chat panel/messages/action logging), 6 (parse JSON / apply ops / log changes),
+and 7 (snapshots and revert). These are bookkeeping boxes that duplicate work
+under feature Sections 3, 6, 7, 8 — to be verified and ticked one at a time.
