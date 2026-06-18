@@ -33,10 +33,14 @@
  *     non-directory file with the operation's content (UTF-8). Fails clearly if
  *     the target does not exist (use create_file for new files) or is a
  *     directory.
- *   - create_file / delete_file / patch_file / update_workspace_document: filled
- *     in by their own later Section 7 tasks. Until a given type is implemented,
- *     applyOne() records a clear "not yet implemented" failure for it rather than
- *     touching the disk.
+ *   - create_file: IMPLEMENTED — writes the operation's content (UTF-8) to a NEW
+ *     file at the target path, creating any missing parent directories inside the
+ *     workspace first. Fails clearly if the target already exists (use
+ *     replace_file to overwrite) or is a directory.
+ *   - delete_file / patch_file / update_workspace_document: filled in by their
+ *     own later Section 7 tasks. Until a given type is implemented, applyOne()
+ *     records a clear "not yet implemented" failure for it rather than touching
+ *     the disk.
  */
 namespace AiOperationApplier {
 

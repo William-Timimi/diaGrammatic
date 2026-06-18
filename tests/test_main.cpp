@@ -2686,9 +2686,63 @@ private slots:
         QVERIFY(!QFile::exists(QDir(dir.path()).absoluteFilePath(QStringLiteral("missing.txt"))));
     }
 
+    void createFileWritesNewFile() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString rel = QStringLiteral("new_notes.txt");
+        AiOperation op(QString::fromLatin1(AiOperationKind::CreateFile), rel,
+                       QStringLiteral("HELLO"));
+        const AiOperationApplier::OperationOutcome out =
+            AiOperationApplier::applyOne(op, dir.path());
+        QVERIFY(out.applied);
+
+        QFile check(QDir(dir.path()).absoluteFilePath(rel));
+        QVERIFY(check.open(QIODevice::ReadOnly));
+        QCOMPARE(QString::fromUtf8(check.readAll()), QStringLiteral("HELLO"));
+    }
+
+    void createFileMakesMissingParentDirectories() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        // Parent folder "designs/" does not exist yet — create_file must make it.
+        const QString rel = QStringLiteral("designs/dog.uml");
+        AiOperation op(QString::fromLatin1(AiOperationKind::CreateFile), rel,
+                       QStringLiteral("@startuml"));
+        const AiOperationApplier::OperationOutcome out =
+            AiOperationApplier::applyOne(op, dir.path());
+        QVERIFY(out.applied);
+        QVERIFY(QFile::exists(QDir(dir.path()).absoluteFilePath(rel)));
+    }
+
+    void createFileFailsWhenTargetExists() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        // Seed an existing file: create_file must NOT overwrite it (that is
+        // replace_file's job) — it reports a clear failure and leaves it intact.
+        const QString rel = QStringLiteral("exists.txt");
+        QFile seed(QDir(dir.path()).absoluteFilePath(rel));
+        QVERIFY(seed.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        seed.write("ORIGINAL");
+        seed.close();
+
+        AiOperation op(QString::fromLatin1(AiOperationKind::CreateFile), rel,
+                       QStringLiteral("CLOBBERED"));
+        const AiOperationApplier::OperationOutcome out =
+            AiOperationApplier::applyOne(op, dir.path());
+        QVERIFY(!out.applied);
+        QVERIFY(!out.message.isEmpty());
+
+        QFile check(QDir(dir.path()).absoluteFilePath(rel));
+        QVERIFY(check.open(QIODevice::ReadOnly));
+        QCOMPARE(QString::fromUtf8(check.readAll()), QStringLiteral("ORIGINAL"));
+    }
+
     void applyCollectsOneOutcomePerOperation() {
         QTemporaryDir dir;
         StructuredAiResponse r;
+        // create_file is implemented and applies; delete_file is not yet, so it
+        // fails — but the framework still reports a clear outcome for each and
+        // does not crash.
         r.operations.append(AiOperation(
             QString::fromLatin1(AiOperationKind::CreateFile),
             QStringLiteral("a.uml"), QStringLiteral("x")));
@@ -2698,10 +2752,8 @@ private slots:
         const AiOperationApplier::ApplyReport report =
             AiOperationApplier::apply(r, dir.path());
         QCOMPARE(report.outcomes.size(), 2);
-        // Per-type handlers are not implemented yet, so nothing applied — but the
-        // framework still reports a clear outcome for each and does not crash.
-        QCOMPARE(report.appliedCount(), 0);
-        QCOMPARE(report.failedCount(), 2);
+        QCOMPARE(report.appliedCount(), 1);
+        QCOMPARE(report.failedCount(), 1);
         QVERIFY(!report.allApplied());
         for (const auto& o : report.outcomes)
             QVERIFY(!o.message.isEmpty());

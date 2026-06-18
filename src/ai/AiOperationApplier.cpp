@@ -120,7 +120,52 @@ OperationOutcome applyOne(const AiOperation& op, const QString& workspaceRoot) {
         return outcome;
     }
 
-    // The remaining per-type handlers (create_file / delete_file / patch_file /
+    // create_file: write op.content to a NEW file at the target path. The file
+    // must NOT already exist (overwriting an existing file is replace_file's job)
+    // and the target must not be an existing directory. Any missing parent
+    // directories inside the workspace are created first.
+    if (op.type == QString::fromLatin1(AiOperationKind::CreateFile)) {
+        const QFileInfo info(resolved);
+        if (info.exists()) {
+            outcome.applied = false;
+            outcome.message = info.isDir()
+                ? QStringLiteral("create_file target is a directory: %1").arg(op.path)
+                : QStringLiteral("create_file target already exists: %1").arg(op.path);
+            return outcome;
+        }
+
+        // Ensure the parent directory exists (still inside the workspace, since
+        // resolveSafePath already confirmed the resolved path stays in root).
+        const QDir parent = info.dir();
+        if (!parent.exists() && !parent.mkpath(QStringLiteral("."))) {
+            outcome.applied = false;
+            outcome.message =
+                QStringLiteral("could not create parent directory for: %1").arg(op.path);
+            return outcome;
+        }
+
+        QFile file(resolved);
+        if (!file.open(QIODevice::WriteOnly | QIODevice::NewOnly)) {
+            outcome.applied = false;
+            outcome.message = QStringLiteral("could not create file: %1 (%2)")
+                                  .arg(op.path, file.errorString());
+            return outcome;
+        }
+        const QByteArray bytes = op.content.toUtf8();
+        const qint64 written = file.write(bytes);
+        file.close();
+        if (written != bytes.size()) {
+            outcome.applied = false;
+            outcome.message = QStringLiteral("failed to write file: %1").arg(op.path);
+            return outcome;
+        }
+
+        outcome.applied = true;
+        outcome.message = QStringLiteral("created file: %1").arg(op.path);
+        return outcome;
+    }
+
+    // The remaining per-type handlers (delete_file / patch_file /
     // update_workspace_document) are implemented by their own later Section 7
     // tasks. Until then, record a clear failure rather than silently doing
     // nothing or touching the disk.

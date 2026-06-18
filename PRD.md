@@ -725,7 +725,7 @@ Rules:
 * [x] Add handling for invalid responses.
 * [x] Add operation application logic.
 * [x] Add support for `replace_file`.
-* [ ] Add support for `create_file`.
+* [x] Add support for `create_file`.
 * [ ] Add support for `delete_file`.
 * [ ] Add support for `patch_file`.
 * [ ] Add support for `update_workspace_document`.
