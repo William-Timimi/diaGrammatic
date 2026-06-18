@@ -193,6 +193,46 @@ QString PromptGenerator::classToNaturalLanguage(ClassComponent* cls) {
     return sentence;
 }
 
+QString PromptGenerator::fieldToNaturalLanguage(const QString& className, const ClassField& field) {
+    const QString name = field.name.trimmed();
+    if (name.isEmpty()) {
+        return QString();
+    }
+
+    const QString classLabel = className.trimmed().isEmpty()
+        ? QStringLiteral("unnamed class")
+        : QString("%1 class").arg(className.trimmed());
+
+    // Spell out the UML visibility marker, if any.
+    QString visibilityWord;
+    const QString vis = field.visibility.trimmed();
+    if (vis == "+") {
+        visibilityWord = QStringLiteral("public ");
+    } else if (vis == "-") {
+        visibilityWord = QStringLiteral("private ");
+    } else if (vis == "#") {
+        visibilityWord = QStringLiteral("protected ");
+    } else if (vis == "~") {
+        visibilityWord = QStringLiteral("package ");
+    }
+
+    QString sentence = QString("The %1 has a %2field named %3")
+        .arg(classLabel, visibilityWord, name);
+
+    const QString type = field.type.trimmed();
+    if (!type.isEmpty()) {
+        sentence += QString(" with type %1").arg(type);
+    }
+    sentence += ".";
+
+    const QString comment = field.comment.trimmed();
+    if (!comment.isEmpty()) {
+        sentence += QString(" It is described as: %1.").arg(comment);
+    }
+
+    return sentence;
+}
+
 QString PromptGenerator::getDiagramTypeName(DiagramType type) {
     switch (type) {
         case DiagramType::ClassDiagram:

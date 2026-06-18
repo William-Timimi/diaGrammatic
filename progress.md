@@ -3188,3 +3188,37 @@
   raw UML output mode; a settings UI control for the mode; and wiring the mode
   into the generator/prompt window. The class-level sentence is now in place for
   the field/method generators to build on.
+
+## 2026-06-18 — Natural language prompt generation for fields (Section 9)
+
+**What changed**
+- Added `PromptGenerator::fieldToNaturalLanguage(className, field)` (declared in
+  `src/prompt/PromptGenerator.h`, implemented in the `.cpp`). It renders a single
+  `ClassField` as one deterministic English sentence tied to its owning class,
+  matching the PRD's attribute example: a typed field on the Dog class becomes
+  "The Dog class has a field named name with type string." It also:
+  - spells out the UML visibility marker when present (`+`→public, `-`→private,
+    `#`→protected, `~`→package), e.g. "...has a private field named age with type int.";
+  - omits the " with type ..." clause when the field has no type;
+  - refers to a class with an empty name as "the unnamed class";
+  - appends " It is described as: <comment>." when the field has a comment;
+  - returns an empty string for a field with no name.
+- Forward-declared `struct ClassField` in the header and documented the new
+  helper's output format. No existing behavior changed; this is purely additive,
+  ready to be consumed when the natural-language mode is wired into the prompt
+  window (a later Section 9 task).
+
+**Tests/checks run**
+- Added six cases to `TestPromptGenerator` in `tests/test_main.cpp`:
+  typed field, visibility spelled out, missing type omitted, comment appended,
+  empty class name, and empty-string return for a nameless field.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.31s).
+
+**What remains (Section 9)**
+- Next unchecked: natural-language generation for methods, parameters, return
+  types, inheritance, associations and tech stack diagrams; preserving the raw
+  UML output mode; a settings UI control for the mode; and wiring the mode into
+  the generator/prompt window. The class- and field-level sentences are now in
+  place for the method generator to build on.

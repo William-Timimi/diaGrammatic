@@ -4249,6 +4249,54 @@ private slots:
     void classToNaturalLanguageReturnsEmptyForNull() {
         QVERIFY(PromptGenerator::classToNaturalLanguage(nullptr).isEmpty());
     }
+
+    void fieldToNaturalLanguageDescribesTypedField() {
+        ClassField f;
+        f.name = "name";
+        f.type = "string";
+        QCOMPARE(PromptGenerator::fieldToNaturalLanguage("Dog", f),
+                 QString("The Dog class has a field named name with type string."));
+    }
+
+    void fieldToNaturalLanguageSpellsOutVisibility() {
+        ClassField f;
+        f.visibility = "-";
+        f.name = "age";
+        f.type = "int";
+        QCOMPARE(PromptGenerator::fieldToNaturalLanguage("Dog", f),
+                 QString("The Dog class has a private field named age with type int."));
+    }
+
+    void fieldToNaturalLanguageOmitsMissingType() {
+        ClassField f;
+        f.name = "name";
+        QCOMPARE(PromptGenerator::fieldToNaturalLanguage("Dog", f),
+                 QString("The Dog class has a field named name."));
+    }
+
+    void fieldToNaturalLanguageAppendsComment() {
+        ClassField f;
+        f.name = "name";
+        f.type = "string";
+        f.comment = "the pet's name";
+        QCOMPARE(PromptGenerator::fieldToNaturalLanguage("Dog", f),
+                 QString("The Dog class has a field named name with type string. "
+                         "It is described as: the pet's name."));
+    }
+
+    void fieldToNaturalLanguageHandlesEmptyClassName() {
+        ClassField f;
+        f.name = "name";
+        f.type = "string";
+        QCOMPARE(PromptGenerator::fieldToNaturalLanguage("", f),
+                 QString("The unnamed class has a field named name with type string."));
+    }
+
+    void fieldToNaturalLanguageReturnsEmptyForNamelessField() {
+        ClassField f;  // no name
+        f.type = "string";
+        QVERIFY(PromptGenerator::fieldToNaturalLanguage("Dog", f).isEmpty());
+    }
 };
 
 // ===========================================================================

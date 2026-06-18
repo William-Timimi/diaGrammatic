@@ -5,6 +5,7 @@
 
 class DiagramCanvas;
 class ClassComponent;
+struct ClassField;
 
 /**
  * PromptGenerator
@@ -81,6 +82,27 @@ public:
     //   " It is described as: <comment>."
     // Returns an empty string when `cls` is null.
     static QString classToNaturalLanguage(ClassComponent* cls);
+
+    // Natural-language description of a single class FIELD/attribute (Section 9
+    // "natural_language" prompt mode). Renders one readable English sentence that
+    // ties the field back to its owning class.
+    //
+    // `className` is the name of the class the field belongs to (used verbatim;
+    // when empty, the class is referred to as "unnamed class"). `field` supplies
+    // the attribute's visibility, name, type and optional comment.
+    //
+    // OUTPUT FORMAT (deterministic, one sentence; <vis> is the spelled-out
+    // visibility word — "public" for "+", "private" for "-", "protected" for "#",
+    // "package" for "~" — and is omitted, with the article adjusted, when the
+    // field has no visibility marker):
+    //   - typed, visible:   "The Dog class has a private field named age with type int."
+    //   - typed, no vis:    "The Dog class has a field named name with type string."
+    //   - untyped:          "The Dog class has a field named name."     (no " with type ...")
+    //   - empty class name: "The unnamed class has a field named name with type string."
+    // If the field has a non-empty comment, one further sentence is appended:
+    //   " It is described as: <comment>."
+    // Returns an empty string when the field has no name.
+    static QString fieldToNaturalLanguage(const QString& className, const ClassField& field);
 
 private:
     // Implementations of the three presets described above.
