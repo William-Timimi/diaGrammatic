@@ -2989,3 +2989,39 @@
 - Next unchecked: warning/handling for file-backed changes on revert; and
   Section 8 tests/verification notes.
 - Remaining PRD section 9 (natural-language prompts).
+
+## 2026-06-18 — Warning/handling for file-backed changes on revert (Section 8)
+
+**What changed**
+- `MainWindow::onChatRevertRequested()` (`src/MainWindow.cpp`) now warns the user,
+  in the revert confirmation dialog, that reverting restores the open diagrams
+  ONLY: any files that AI operations created, replaced, or deleted on disk
+  (`replace_file`/`create_file`/`delete_file`/`patch_file`) are left unchanged and
+  are not rolled back (PRD Section 8: "If file contents would be changed by
+  revert, the user is warned or the behavior is clearly documented"). The snapshot
+  only captures the in-memory diagram documents, so this clarifies that the revert
+  cannot silently corrupt or roll back on-disk files. Added an explanatory comment
+  at the dialog and updated the `onChatRevertRequested()` header doc in
+  `src/MainWindow.h`.
+- No behavior change beyond the dialog wording — the restore path
+  (`restoreWorkspaceState`) was already in-memory-only; this task makes that
+  boundary explicit to the user rather than leaving it implicit.
+- Checked off "Add warning/handling for file-backed changes" (Section 8
+  Implementation Tasks) and the matching "If file contents would be changed by
+  revert, the user is warned or the behavior is clearly documented" acceptance
+  criterion in PRD.md.
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.65s).
+- The warning is `QMessageBox` text shown inside a slot driven by the live
+  `ChatPanel`, so it is verified by inspection (consistent with the other
+  chat/GUI-slot entries): double-clicking a chat entry shows the confirmation
+  dialog including the file-backed-change note before any restore happens.
+
+**What remains (Section 8)**
+- Last unchecked Section 8 Implementation Task: "Add tests or manual verification
+  notes" (the snapshot capture/restore round-trips are already pinned by
+  `TestWorkspaceSnapshot`/`TestComponentPalette`).
+- Remaining PRD section 9 (natural-language prompts).

@@ -763,7 +763,7 @@ A workspace snapshot should include enough information to restore:
 * [x] Reverting restores tech stack diagram selections.
 * [ ] Reverting logs a new chat action.
 * [ ] Reverting does not corrupt saved files.
-* [ ] If file contents would be changed by revert, the user is warned or the behavior is clearly documented.
+* [x] If file contents would be changed by revert, the user is warned or the behavior is clearly documented.
 
 ## Implementation Tasks
 
@@ -775,7 +775,7 @@ A workspace snapshot should include enough information to restore:
 * [x] Add revert UI behavior from selected chat message.
 * [x] Restore canvas/document state from a snapshot.
 * [x] Restore tech stack diagram selections from a snapshot.
-* [ ] Add warning/handling for file-backed changes.
+* [x] Add warning/handling for file-backed changes.
 * [ ] Add tests or manual verification notes.
 
 ---

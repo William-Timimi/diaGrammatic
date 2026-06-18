@@ -198,8 +198,12 @@ private slots:
     // (every document tab, not just the active one), then logs a "Reverted
     // workspace" action to the chat. Because reverting replaces the workspace
     // contents, it first asks the user to confirm via a Yes/No message box
-    // (defaulting to No) and is a no-op if they decline. Also a no-op when the
-    // entry has no snapshot or the parsed snapshot is empty.
+    // (defaulting to No) and is a no-op if they decline. The confirmation also
+    // WARNS that the revert restores the open diagrams only: on-disk files that
+    // AI operations created, replaced, or deleted are left unchanged and are not
+    // rolled back (PRD Section 8 file-backed-change handling), so the revert
+    // cannot corrupt saved files. Also a no-op when the entry has no snapshot or
+    // the parsed snapshot is empty.
     void onChatRevertRequested(int index);
 
     // --- Diagram management (signal handlers) ---

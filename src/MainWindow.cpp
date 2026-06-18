@@ -1054,10 +1054,21 @@ void MainWindow::onChatRevertRequested(int index) {
     // Reverting replaces the workspace contents, so make it a deliberate,
     // user-confirmed action rather than something an accidental double-click can
     // trigger silently (PRD Section 8 revert-from-selected-message UI).
+    //
+    // Warn about file-backed changes (PRD Section 8: "If file contents would be
+    // changed by revert, the user is warned or the behavior is clearly
+    // documented"). The snapshot only captures the in-memory diagram documents,
+    // so reverting rebuilds those tabs but does NOT undo any on-disk file changes
+    // that AI operations may have written (replace_file/create_file/delete_file/
+    // patch_file). Those files are left exactly as they are on disk, so the revert
+    // cannot corrupt or roll back files behind the user's back.
     const QMessageBox::StandardButton choice = QMessageBox::question(
         this, tr("Revert workspace"),
         tr("Revert the workspace to the state immediately after this chat entry?\n\n"
-           "Every open diagram will be replaced with the snapshot's documents."),
+           "Every open diagram will be replaced with the snapshot's documents.\n\n"
+           "Note: this restores the open diagrams only. Any files that AI "
+           "operations created, replaced, or deleted on disk are left unchanged "
+           "and are not rolled back."),
         QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
     if (choice != QMessageBox::Yes)
         return;
