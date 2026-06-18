@@ -2850,6 +2850,59 @@ private slots:
                  QStringLiteral("alpha\nbeta\n"));
     }
 
+    void updateWorkspaceDocumentUpdatesExistingFile() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString rel = QStringLiteral("class_diagram.uml");
+        const QString abs = QDir(dir.path()).absoluteFilePath(rel);
+        QFile seed(abs);
+        QVERIFY(seed.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        seed.write("old contents");
+        seed.close();
+
+        AiOperation op(QString::fromLatin1(AiOperationKind::UpdateWorkspaceDocument),
+                       rel, QStringLiteral("new contents"));
+        const AiOperationApplier::OperationOutcome out =
+            AiOperationApplier::applyOne(op, dir.path());
+        QVERIFY(out.applied);
+
+        QFile check(abs);
+        QVERIFY(check.open(QIODevice::ReadOnly));
+        QCOMPARE(QString::fromUtf8(check.readAll()), QStringLiteral("new contents"));
+    }
+
+    void updateWorkspaceDocumentCreatesMissingFileAndParents() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        // Neither the file nor its parent directory exists yet: upsert creates both.
+        const QString rel = QStringLiteral("designs/state_diagram.uml");
+        AiOperation op(QString::fromLatin1(AiOperationKind::UpdateWorkspaceDocument),
+                       rel, QStringLiteral("fresh document"));
+        const AiOperationApplier::OperationOutcome out =
+            AiOperationApplier::applyOne(op, dir.path());
+        QVERIFY(out.applied);
+
+        QFile check(QDir(dir.path()).absoluteFilePath(rel));
+        QVERIFY(check.exists());
+        QVERIFY(check.open(QIODevice::ReadOnly));
+        QCOMPARE(QString::fromUtf8(check.readAll()), QStringLiteral("fresh document"));
+    }
+
+    void updateWorkspaceDocumentFailsOnDirectoryTarget() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString rel = QStringLiteral("subdir");
+        QVERIFY(QDir(dir.path()).mkpath(rel));
+
+        AiOperation op(QString::fromLatin1(AiOperationKind::UpdateWorkspaceDocument),
+                       rel, QStringLiteral("x"));
+        const AiOperationApplier::OperationOutcome out =
+            AiOperationApplier::applyOne(op, dir.path());
+        QVERIFY(!out.applied);
+        QVERIFY(!out.message.isEmpty());
+        QVERIFY(QDir(QDir(dir.path()).absoluteFilePath(rel)).exists());
+    }
+
     void applyCollectsOneOutcomePerOperation() {
         QTemporaryDir dir;
         StructuredAiResponse r;

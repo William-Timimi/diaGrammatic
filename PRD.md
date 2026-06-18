@@ -712,7 +712,7 @@ Rules:
 * [ ] The app can apply `create_file` operations.
 * [x] The app can apply `delete_file` operations.
 * [x] The app can apply `patch_file` operations.
-* [ ] The app can apply `update_workspace_document` operations.
+* [x] The app can apply `update_workspace_document` operations.
 * [ ] Applied operations are logged in chat.
 * [ ] Failed operations are reported clearly.
 * [ ] Workspace snapshots are created before or after AI changes so the user can revert.
@@ -728,7 +728,7 @@ Rules:
 * [x] Add support for `create_file`.
 * [x] Add support for `delete_file`.
 * [x] Add support for `patch_file`.
-* [ ] Add support for `update_workspace_document`.
+* [x] Add support for `update_workspace_document`.
 * [ ] Display the user-facing `message` in chat.
 * [ ] Log applied operations in chat.
 * [ ] Add tests or manual verification notes.

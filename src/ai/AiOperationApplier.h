@@ -46,9 +46,12 @@
  *     If any hunk fails to match (or the diff is malformed) the file is left
  *     untouched and a clear failure is recorded. Fails clearly if the target does
  *     not exist (use create_file for new files) or is a directory.
- *   - update_workspace_document: filled in by its own later Section 7 task. Until
- *     it is implemented, applyOne() records a clear "not yet implemented" failure
- *     for it rather than touching the disk.
+ *   - update_workspace_document: IMPLEMENTED — writes op.content (UTF-8) as the
+ *     full new contents of the workspace document at the target path. This is an
+ *     UPSERT: it updates an existing document or creates it if missing (creating
+ *     any missing parent directories inside the workspace first), unlike
+ *     replace_file (requires the file to exist) and create_file (requires it to be
+ *     absent). Fails clearly if the target is an existing directory.
  */
 namespace AiOperationApplier {
 

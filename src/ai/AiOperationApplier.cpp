@@ -380,9 +380,58 @@ OperationOutcome applyOne(const AiOperation& op, const QString& workspaceRoot) {
         return outcome;
     }
 
-    // The remaining per-type handler (update_workspace_document) is implemented
-    // by its own later Section 7 task. Until then, record a clear failure rather
-    // than silently doing nothing or touching the disk.
+    // update_workspace_document: write op.content as the full new contents of the
+    // workspace document at the target path. Unlike replace_file (which requires
+    // the file to already exist) and create_file (which requires it to be absent),
+    // this is an UPSERT: it updates an existing document or creates it if missing,
+    // creating any missing parent directories inside the workspace first. The
+    // target must not be an existing directory.
+    if (op.type == QString::fromLatin1(AiOperationKind::UpdateWorkspaceDocument)) {
+        const QFileInfo info(resolved);
+        if (info.exists() && info.isDir()) {
+            outcome.applied = false;
+            outcome.message = QStringLiteral(
+                "update_workspace_document target is a directory: %1").arg(op.path);
+            return outcome;
+        }
+
+        // Ensure the parent directory exists (still inside the workspace, since
+        // resolveSafePath already confirmed the resolved path stays in root).
+        const QDir parent = info.dir();
+        if (!parent.exists() && !parent.mkpath(QStringLiteral("."))) {
+            outcome.applied = false;
+            outcome.message =
+                QStringLiteral("could not create parent directory for: %1").arg(op.path);
+            return outcome;
+        }
+
+        const bool existed = info.exists();
+        QFile file(resolved);
+        if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+            outcome.applied = false;
+            outcome.message = QStringLiteral("could not open document for writing: %1 (%2)")
+                                  .arg(op.path, file.errorString());
+            return outcome;
+        }
+        const QByteArray bytes = op.content.toUtf8();
+        const qint64 written = file.write(bytes);
+        file.close();
+        if (written != bytes.size()) {
+            outcome.applied = false;
+            outcome.message = QStringLiteral("failed to write document: %1").arg(op.path);
+            return outcome;
+        }
+
+        outcome.applied = true;
+        outcome.message = existed
+            ? QStringLiteral("updated workspace document: %1").arg(op.path)
+            : QStringLiteral("created workspace document: %1").arg(op.path);
+        return outcome;
+    }
+
+    // No per-type handler matched a supported kind — this should not happen since
+    // isSupported() gated the switch above, but record a clear failure rather than
+    // silently doing nothing.
     outcome.applied = false;
     outcome.message = QStringLiteral("operation '%1' is not yet implemented").arg(op.type);
     return outcome;

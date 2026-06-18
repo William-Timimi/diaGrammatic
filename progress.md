@@ -2446,3 +2446,49 @@
   user-facing `message` in chat, logging applied operations in chat, and the
   Section 7 tests/verification-notes task.
 - Remaining PRD sections 8–9 (snapshots/revert, natural-language prompts).
+
+## 2026-06-18 — Implement update_workspace_document AI operation (Section 7)
+
+**What changed**
+- Implemented the final per-type handler, `update_workspace_document`, in
+  `AiOperationApplier::applyOne()` (`src/ai/AiOperationApplier.cpp`). After the
+  shared path-safety gate it writes `op.content` (UTF-8) as the full new contents
+  of the workspace document at the target path. It is an UPSERT — distinct from
+  the other write handlers:
+  - `replace_file` requires the target to already exist;
+  - `create_file` requires the target to be absent;
+  - `update_workspace_document` updates an existing document OR creates it if
+    missing, creating any missing parent directories inside the workspace first
+    (`QDir::mkpath`), since `resolveSafePath()` already guarantees the path stays
+    in root.
+  It fails clearly (leaving disk untouched) only when the target is an existing
+  directory, or when the open/write fails. The success message distinguishes
+  "updated workspace document" vs "created workspace document". The old
+  "not yet implemented" fallthrough now only guards the (unreachable) case where a
+  supported kind has no handler.
+- Updated the `AiOperationApplier` header doc (`src/ai/AiOperationApplier.h`) to
+  mark `update_workspace_document` IMPLEMENTED and describe its upsert contract.
+  All five operation types are now implemented.
+- Checked off "Add support for `update_workspace_document`" (Section 7
+  Implementation Tasks) and the "The app can apply `update_workspace_document`
+  operations" acceptance criterion in PRD.md.
+
+**Tests/checks run**
+- Added three `TestAiOperationApplier` tests in `tests/test_main.cpp`:
+  `updateWorkspaceDocumentUpdatesExistingFile` (overwrites an existing document),
+  `updateWorkspaceDocumentCreatesMissingFileAndParents` (creates both a missing
+  `designs/` parent and the file), and
+  `updateWorkspaceDocumentFailsOnDirectoryTarget` (a directory is left intact and
+  a failure is reported). All slots auto-run since the fixture is already
+  registered in `main()`.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.22s).
+
+**What remains (Section 7)**
+- All five operation-application handlers are now done. Still unchecked:
+  displaying the user-facing `message` in chat, logging applied operations in
+  chat, and the Section 7 tests/verification-notes task. Several Section 7
+  acceptance criteria (system prompt, JSON validation, invalid-JSON handling,
+  snapshots) are also still unchecked.
+- Remaining PRD sections 8–9 (snapshots/revert, natural-language prompts).
