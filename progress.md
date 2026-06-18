@@ -4826,3 +4826,39 @@
   tokens never displayed in error messages; AI interface testable independently of
   the UI. Implementations and tests already exist — these are verification/check-off
   tasks. Sections 6–9 also have remaining unchecked items.
+
+## 2026-06-18 — Verify Ollama is implemented behind the interface (Section 5)
+
+**What changed**
+- Backed Section 5's acceptance criterion "Ollama is implemented behind the
+  interface." No production code changed: `OllamaAiClient`
+  (`src/ai/OllamaAiClient.h` / `.cpp`) already subclasses the provider-agnostic
+  `AiClient` and implements the full contract — `providerId()` →
+  AiProvider::Ollama, an `isEnabled()` gate requiring a non-empty base URL AND
+  model (no token, local server), a synchronous non-throwing `sendMessage()`
+  that POSTs to `<baseUrl>/api/chat`, plus static network-free
+  `buildRequestBody()` / `chatEndpoint()` / `parseHttpResponse()` helpers so the
+  wire format is unit-testable without live calls.
+- This criterion is already covered by the existing `TestOllamaAiClient` suite in
+  `tests/test_main.cpp`: `providerIdAndEnabledGate()`,
+  `disabledClientFailsWithoutNetwork()`,
+  `chatEndpointJoinsPathToleratingTrailingSlash()`, `buildRequestBodyShape()`,
+  `buildRequestBodyOmitsEmptySystem()`,
+  `parseHttpResponseSuccessReturnsMessageContent()`,
+  `parseHttpResponseApiErrorIsSurfaced()`, and
+  `parseHttpResponseTransportErrorFallsBack()`. Verified rather than adding a
+  redundant test.
+- Checked off "Ollama is implemented behind the interface" in PRD.md (Section 5
+  Acceptance Criteria).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs on PATH): build succeeded, `1/1 Test #1: uml_tests ... Passed`,
+  100% passed (2.91s).
+
+**What remains (Section 5)**
+- Next unchecked acceptance criteria: `none` fails gracefully; API errors shown
+  without crashing; full tokens never displayed in error messages; AI interface
+  testable independently of the UI. The implementations and tests already exist —
+  these are verification/check-off tasks. Sections 6–9 also have remaining
+  unchecked items.
