@@ -5684,3 +5684,25 @@ still has stale unchecked boxes that duplicate already-completed work in Section
   `.umlstyle`" (already done under Section 2 — a verify-and-tick item). Phases 2,
   3, 5, 6, 7 also have stale unchecked boxes duplicating completed Section 1–9
   work, to be verified and ticked one at a time.
+
+## Phase 1: Change style guide extension to `.umlstyle` (verified complete)
+
+- **What changed:** Checked off "Change style guide extension to `.umlstyle`" in
+  PRD.md Section 10 / Phase 1. Tracking-only duplicate of work already completed
+  under Section 2. Verified in code that StyleGuide documents use the distinct
+  `.umlstyle` extension while all other diagrams keep `.uml`:
+  `DiagramSerializer::defaultFileName()` returns `style_guide.umlstyle` for
+  `DiagramType::StyleGuide` (src/serialization/DiagramSerializer.cpp:113); the
+  Save As filter uses `Style Guide (*.umlstyle)` for style guides and `*.uml`
+  otherwise (src/MainWindow.cpp:721-723); the Open dialog accepts both
+  (src/MainWindow.cpp:650-652).
+- **Tests/checks run:** `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0, toolchain
+  added to PATH) — full build succeeded, ctest `uml_tests` passed (100%, 0 failed,
+  3.33s). Coverage: `normalUmlDocumentsKeepUmlExtension` and
+  `styleGuideSavedWithUmlstyleExtensionRoundTrips` (tests/test_main.cpp:283-284,
+  586-622) pin that only StyleGuide adopts `.umlstyle` and that a `.umlstyle` file
+  saves/loads as a first-class document; the numbered-fallback test also covers
+  `style_guide.umlstyle` -> `style_guide1.umlstyle` (tests/test_main.cpp:532-534).
+- **What remains:** Phase 1 of Section 10 is now fully checked. Phases 2, 3, 5, 6,
+  7 still have stale unchecked boxes that duplicate completed Section 1–9 work, to
+  be verified and ticked one at a time.
