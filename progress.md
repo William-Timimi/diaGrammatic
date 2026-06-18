@@ -5452,3 +5452,11 @@
 **Tests/checks run:** `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0 with both kit `bin` dirs on PATH) — full build succeeded; ctest suite `uml_tests` passed (100%, 0 failures, 3.60s).
 
 **What remains (Section 8):** One unchecked acceptance criterion: "Reverting does not corrupt saved files." Section 9 also has remaining natural-language description criteria. Both appear largely implemented and should be verified/checked off one at a time.
+
+## 2026-06-18 — Verify reverting does not corrupt saved files (PRD Section 8)
+
+**What changed:** Checked off the final Section 8 acceptance criterion "Reverting does not corrupt saved files." No production code change was required — the revert path performs no file I/O. `MainWindow::onChatRevertRequested` is user-confirmed and explicitly warns that on-disk files created/replaced/deleted by AI operations are left unchanged (src/MainWindow.cpp:1078-1087); the actual restore, `MainWindow::restoreWorkspaceState` (src/MainWindow.cpp:877-940), only rebuilds in-memory diagram tabs by deserializing snapshot content onto fresh canvases and calling `setFilePath`/`setModified` — it never writes to disk. Added a regression test `TestWorkspaceSnapshot::revertDoesNotCorruptSavedFiles` (tests/test_main.cpp) that writes a serialized two-class diagram to a real `.uml` file on disk, captures an earlier leaner snapshot, restores the snapshot onto the live canvas (rolling the in-memory state back to one class) and re-applies the file path as the revert does, then asserts the on-disk file is byte-for-byte identical to what was saved.
+
+**Tests/checks run:** `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0, both kit `bin` dirs added to PATH) — full build succeeded; ctest suite `uml_tests` passed (100%, 0 failures, 3.44s).
+
+**What remains:** Section 8 is now fully checked off. Section 9 still has unchecked natural-language description acceptance criteria (class names, fields, methods, return types, arguments, inheritance, associations, tech stack summaries, deterministic prompts) — most appear largely implemented and should be verified/checked off one at a time. The Section 10 "Suggested Implementation Order" checklists also contain stale unchecked items that duplicate already-completed work.

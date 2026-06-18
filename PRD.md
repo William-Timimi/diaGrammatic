@@ -762,7 +762,7 @@ A workspace snapshot should include enough information to restore:
 * [x] Reverting restores the visible workspace.
 * [x] Reverting restores tech stack diagram selections.
 * [x] Reverting logs a new chat action.
-* [ ] Reverting does not corrupt saved files.
+* [x] Reverting does not corrupt saved files.
 * [x] If file contents would be changed by revert, the user is warned or the behavior is clearly documented.
 
 ## Implementation Tasks

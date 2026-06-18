@@ -2833,6 +2833,57 @@ private slots:
         QCOMPARE(canvas.components().size(), 1);
         QCOMPARE(canvas.components().first()->id(), QString("class-dog"));
     }
+
+    // Section 8: "Reverting does not corrupt saved files." Reverting only rebuilds
+    // the in-memory diagram tabs from the snapshot (restoreWorkspaceState ->
+    // canvas.restoreFromSnapshot / setFilePath); it never writes to disk. So a
+    // document's backing file on disk must be byte-for-byte unchanged after a
+    // revert, even though the live canvas (and its associated file path) is rolled
+    // back to a different state. This pins that the data path behind the revert
+    // performs no file I/O against the document's saved file.
+    void revertDoesNotCorruptSavedFiles() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString abs =
+            QDir(dir.path()).absoluteFilePath(QStringLiteral("class_diagram.uml"));
+
+        // The user saved the canvas to disk while it held "Dog" AND "Cat".
+        DiagramCanvas canvas(DiagramType::ClassDiagram);
+        ClassComponent* dog = new ClassComponent();
+        dog->setId("class-dog");
+        dog->setName("Dog");
+        canvas.addComponent(dog);
+        ClassComponent* cat = new ClassComponent();
+        cat->setId("class-cat");
+        cat->setName("Cat");
+        canvas.addComponent(cat);
+        canvas.setFilePath(abs);
+
+        const QByteArray savedBytes = DiagramSerializer::serialize(&canvas).toUtf8();
+        QFile saved(abs);
+        QVERIFY(saved.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        saved.write(savedBytes);
+        saved.close();
+
+        // An earlier snapshot captured a leaner state (just "Dog"). Reverting to it
+        // restores the live canvas in memory only.
+        DiagramCanvas earlier(DiagramType::ClassDiagram);
+        ClassComponent* dogOnly = new ClassComponent();
+        dogOnly->setId("class-dog");
+        dogOnly->setName("Dog");
+        earlier.addComponent(dogOnly);
+        const QString snapshotContent =
+            MainWindow::captureWorkspaceState({&earlier}, 0).documents[0].content;
+
+        canvas.restoreFromSnapshot(snapshotContent);
+        canvas.setFilePath(abs);  // revert re-applies the snapshot's file path
+        QCOMPARE(canvas.components().size(), 1);  // live state rolled back
+
+        // The on-disk file is untouched: it still holds the two-class saved state.
+        QFile check(abs);
+        QVERIFY(check.open(QIODevice::ReadOnly));
+        QCOMPARE(check.readAll(), savedBytes);
+    }
 };
 
 // ===========================================================================
