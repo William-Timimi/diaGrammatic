@@ -1,5 +1,34 @@
 # Progress Log
 
+## 2026-06-18 — Verify component-diagram default filename criterion (Section 1)
+
+**What changed**
+- No code change. This task ticks the next unchecked Section 1 acceptance
+  criterion, "New component diagrams suggest `component_diagram.uml` by default."
+  The behavior is already in place:
+  `DiagramSerializer::defaultFileName(DiagramType::ComponentDiagram)` returns
+  `component_diagram.uml` (`src/serialization/DiagramSerializer.cpp:112`), and
+  `MainWindow::saveAsDiagram()` pre-fills the Save As dialog from that helper
+  (de-duplicated via `nextAvailableFileName`) when the canvas has no path yet.
+  The mapping is pinned by `TestSerializer::defaultFileNameMatchesDiagramType`
+  (`tests/test_main.cpp:494-495`, `QCOMPARE`s the ComponentDiagram default against
+  `"component_diagram.uml"`).
+- Checked off "New component diagrams suggest `component_diagram.uml` by default"
+  in PRD.md (Section 1 Acceptance Criteria).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (2.89s).
+
+**What remains**
+- The remaining Section 1 acceptance-criteria boxes (tech-stack default filename,
+  numbering, save-dialog skipping) are still unchecked though most are implemented
+  and tested; the deployment diagram criterion depends on a `DiagramType` that
+  doesn't exist yet.
+- Remaining acceptance-criteria boxes across Sections 3–9 and the Section 10
+  Phase ordering checkboxes.
+
 ## 2026-06-18 — Verify state-diagram default filename criterion (Section 1)
 
 **What changed**
