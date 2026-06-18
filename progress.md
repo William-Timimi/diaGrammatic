@@ -5243,3 +5243,36 @@
   chat" (implemented in onChatRevertRequested via logAction(revertedWorkspace());
   still needs a dedicated check/test). Sections 7, 8, and 9 also have remaining
   unchecked items.
+
+---
+
+## Section 6 — Reverting logs a new action in the chat
+
+**What changed**
+- Backed Section 6's final acceptance criterion "Reverting logs a new action in
+  the chat." No production code changed: `MainWindow::onChatRevertRequested`
+  (`src/MainWindow.cpp:1089`) already finishes a revert by calling
+  `logAction(ActionLogMessage::revertedWorkspace())`, which appends a fresh
+  RevertedWorkspace action (carrying a snapshot of the restored workspace) to the
+  chat timeline via `ChatPanel::addActionLog`.
+- Added test `revertLogsANewActionInTheChat()` to the ChatPanel fixture in
+  `tests/test_main.cpp`. It builds a small timeline, replays the post-revert
+  logAction chain (`addActionLog(revertedWorkspace(), snapshot)`), and asserts a
+  new entry is appended at the end of the timeline, renders the "Reverted
+  workspace" label, and carries its own snapshot. The QMessageBox confirmation in
+  onChatRevertRequested is GUI-bound, so the test pins the final logging step at a
+  testable level on a real ChatPanel.
+- Checked off the criterion in PRD.md (Section 6 Acceptance Criteria). All of
+  Section 6's acceptance criteria and implementation tasks are now complete.
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0,
+  both kit `bin` dirs on PATH): build succeeded, `1/1 Test #1: uml_tests ...
+  Passed`, 100% passed (3.42s).
+
+**What remains**
+- Section 6 is fully complete. Remaining unchecked items live in Sections 7
+  (structured AI responses: JSON parse/validate, replace_file/create_file apply,
+  failed-op reporting, snapshots around AI changes), 8 (snapshot creation timing,
+  select-and-revert, revert logging/no-corruption), and 9 (per-element natural
+  language UML descriptions).

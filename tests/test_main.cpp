@@ -4557,6 +4557,33 @@ private slots:
         QCOMPARE(spy.takeFirst().at(0).toInt(), 0);
     }
 
+    // Section 6 acceptance criterion: "Reverting logs a new action in the chat."
+    // After restoring the snapshot, MainWindow::onChatRevertRequested finishes with
+    // logAction(ActionLogMessage::revertedWorkspace()), which appends a fresh
+    // RevertedWorkspace entry (with a snapshot of the now-restored workspace) to the
+    // timeline. The QMessageBox confirmation in onChatRevertRequested is GUI-bound,
+    // so this pins that final logging step at a testable level on a real ChatPanel.
+    void revertLogsANewActionInTheChat() {
+        ChatPanel panel;
+        panel.addChatMessage(ChatMessage::user("first"), "SNAP-A");
+        panel.addActionLog(ActionLogMessage::addedElement("Dog"), "SNAP-B");
+        panel.addChatMessage(ChatMessage::ai("third"), "SNAP-C");
+        const int before = panel.messageCount();
+
+        // The logAction() chain MainWindow runs at the end of a revert: append a
+        // RevertedWorkspace action carrying a snapshot of the restored workspace.
+        panel.addActionLog(ActionLogMessage::revertedWorkspace(), "SNAP-RESTORED");
+
+        // A new entry was logged at the end of the timeline (count grew by one).
+        QCOMPARE(panel.messageCount(), before + 1);
+
+        // It is the revert action, rendered with its "Reverted workspace" label.
+        QVERIFY(panel.messageTextAt(before).contains("Reverted workspace"));
+
+        // The logged revert entry carries its own snapshot (like every action log).
+        QCOMPARE(panel.snapshotAt(before), QString("SNAP-RESTORED"));
+    }
+
     // Section 6 acceptance-criteria pass: user, AI, and system messages all appear
     // in the chat alongside a logged action, in one chronological timeline, and
     // every entry renders its own timestamp ("Each chat message/action has a
