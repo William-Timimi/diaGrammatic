@@ -249,6 +249,11 @@ void ChatPanel::requestRevert(int index) {
     emit revertRequested(index);
 }
 
+void ChatPanel::revertSelected() {
+    // No-op when nothing is selected; otherwise revert to the selected entry.
+    requestRevert(m_selectedIndex);
+}
+
 bool ChatPanel::eventFilter(QObject* watched, QEvent* event) {
     const QEvent::Type type = event->type();
     if (type == QEvent::MouseButtonPress || type == QEvent::MouseButtonDblClick) {

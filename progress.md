@@ -5178,3 +5178,36 @@
   state immediately after the selected message; reverting updates the
   canvas/document state; reverting logs a new action. Sections 7, 8, and 9 also
   have remaining unchecked items.
+
+---
+
+## Section 6 — User can revert the workspace to the state immediately after the selected message
+
+**What changed**
+- Added `ChatPanel::revertSelected()` (`src/widgets/ChatPanel.cpp:252`), a slot
+  that reverts the workspace to the entry the user has selected via single click
+  (`selectedIndex()`). It is a thin wrapper over `requestRevert(selectedIndex())`:
+  a no-op when nothing is selected, otherwise it emits `revertRequested(index)`,
+  which `MainWindow::onChatRevertRequested` already turns into a snapshot restore
+  (`restoreWorkspaceState`) plus a `revertedWorkspace()` action log. This ties the
+  selection feature added in the previous task to the existing revert flow, so
+  reverting is now driven by the user's selected message (not only the
+  double-click shortcut that selects+reverts in one gesture).
+- Documented the new slot in `ChatPanel.h` per the header-documentation rule.
+- Added test `revertSelectedRevertsTheSelectedEntry` (`tests/test_main.cpp`):
+  asserts no-op when nothing is selected, that revertSelected() emits
+  revertRequested with the selected index, that the selected entry's snapshot is
+  the one that would be restored, and that switching selection switches the target.
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0,
+  both kit `bin` dirs on PATH): build succeeded, `1/1 Test #1: uml_tests ...
+  Passed`, 100% passed (3.36s).
+- Checked off the Section 6 criterion "User can revert the workspace to the state
+  immediately after the selected message" in PRD.md.
+
+**What remains (Section 6)**
+- Remaining unchecked acceptance criteria: "Reverting updates the canvas and
+  document state" and "Reverting logs a new action in the chat" (both are
+  implemented in onChatRevertRequested; they still need a dedicated check/test).
+  Sections 7, 8, and 9 also have remaining unchecked items.

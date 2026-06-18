@@ -161,6 +161,14 @@ public slots:
     // connects revertRequested to the actual restore (see snapshotAt()).
     void requestRevert(int index);
 
+    // Request a revert of the workspace to the state immediately after the
+    // currently selected timeline entry (see selectedIndex()/setSelectedIndex()).
+    // Convenience wrapper over requestRevert(selectedIndex()): a no-op when no
+    // entry is selected (selectedIndex() == -1). This is how the user reverts to
+    // a message they selected via single click (PRD Section 6), as opposed to the
+    // double-click shortcut which selects and reverts in one gesture.
+    void revertSelected();
+
 signals:
     // Emitted whenever the minimised/expanded state changes (via the toggle
     // button or setMinimised()/toggleMinimised()).

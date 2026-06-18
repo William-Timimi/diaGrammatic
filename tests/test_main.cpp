@@ -4490,6 +4490,39 @@ private slots:
         QCOMPARE(panel.selectedIndex(), -1);
     }
 
+    // Section 6 acceptance criterion: "User can revert the workspace to the state
+    // immediately after the selected message." revertSelected() reverts to the
+    // currently selected entry (emitting revertRequested with its index) and is a
+    // no-op when nothing is selected, so revert is driven by the user's selection.
+    void revertSelectedRevertsTheSelectedEntry() {
+        ChatPanel panel;
+        panel.addChatMessage(ChatMessage::user("first"), "SNAP-A");
+        panel.addActionLog(ActionLogMessage::addedElement("Dog"), "SNAP-B");
+        panel.addChatMessage(ChatMessage::ai("third"), "SNAP-C");
+
+        QSignalSpy spy(&panel, &ChatPanel::revertRequested);
+
+        // Nothing selected: revertSelected() is a no-op (no signal, no crash).
+        QCOMPARE(panel.selectedIndex(), -1);
+        panel.revertSelected();
+        QCOMPARE(spy.count(), 0);
+
+        // Selecting an entry, then reverting, requests a revert to that entry.
+        panel.setSelectedIndex(2);
+        panel.revertSelected();
+        QCOMPARE(spy.count(), 1);
+        QCOMPARE(spy.takeFirst().at(0).toInt(), 2);
+
+        // The selected entry's snapshot is the one MainWindow would restore.
+        QCOMPARE(panel.snapshotAt(panel.selectedIndex()), QString("SNAP-C"));
+
+        // Switching the selection switches what revertSelected() targets.
+        panel.setSelectedIndex(0);
+        panel.revertSelected();
+        QCOMPARE(spy.count(), 1);
+        QCOMPARE(spy.takeFirst().at(0).toInt(), 0);
+    }
+
     // Section 6 acceptance-criteria pass: user, AI, and system messages all appear
     // in the chat alongside a logged action, in one chronological timeline, and
     // every entry renders its own timestamp ("Each chat message/action has a
