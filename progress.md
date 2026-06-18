@@ -5396,3 +5396,11 @@
 **Tests/checks run:** `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0 on PATH) — full build succeeded; ctest suite `uml_tests` passed (100%, 0 failures, 3.55s).
 
 **What remains (Section 7):** "Failed operations are reported clearly" and "Workspace snapshots are created before or after AI changes" are still unchecked (both appear largely implemented and should be verified/checked off one at a time). Sections 8 and 9 also have remaining unchecked criteria.
+
+## 2026-06-18 — Verify failed operations are reported clearly (PRD Section 7)
+
+**What changed:** Checked off the Section 7 acceptance criterion "Failed operations are reported clearly." No code change was required — the behavior is already implemented and tested. `AiOperationApplier::apply` collects one `OperationOutcome` per operation, each carrying a non-empty `message` (a clear failure reason when not applied), and a failed operation never stops the rest (src/ai/AiOperationApplier.{h,cpp}). `MainWindow::onChatSendRequested` (src/MainWindow.cpp:1036-1048) iterates the report and, for each non-applied outcome, surfaces a system chat message of the form "Operation failed (<type> <path>): <reason>" so failures are visible rather than silently dropped. Coverage: `TestAiOperationApplier::applyCollectsOneOutcomePerOperation` asserts one outcome per op, correct applied/failed counts, and that every outcome's `message` is non-empty; numerous per-type failure tests (e.g. replaceFileFailsWhenTargetMissing, createFileFailsWhenTargetExists, deleteFileFailsWhenTargetMissing, patchFileFailsOnContextMismatchAndLeavesFileIntact) confirm clear failure reasons.
+
+**Tests/checks run:** `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0 on PATH) — full build succeeded; ctest suite `uml_tests` passed (100%, 0 failures, 3.79s).
+
+**What remains (Section 7):** Only "Workspace snapshots are created before or after AI changes so the user can revert" is still unchecked. Sections 8 and 9 also have remaining unchecked acceptance criteria. These appear largely implemented and should be verified/checked off one at a time.
