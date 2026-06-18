@@ -5146,3 +5146,35 @@
   message; revert-to-message restores the workspace, updates the canvas/document
   state, and logs a new action. Sections 7, 8, and 9 also have remaining unchecked
   items.
+
+---
+
+## Section 6 — User can select a previous chat message
+
+**What changed**
+- Added a selection concept to `ChatPanel` (previously entries only supported
+  double-click-to-revert with no notion of a selected entry):
+  - `selectedIndex()` getter (returns -1 when nothing is selected),
+    `setSelectedIndex(int)` slot (validates the index; only -1 clears, other
+    out-of-range values are ignored; no-op when already selected), and a
+    `selectionChanged(int)` signal.
+  - A single click on a timeline entry now selects it and applies a subtle blue
+    highlight; the existing double-click still selects AND requests a revert.
+  - Tracked rendered entry labels in `m_entries` (parallel to `m_messageTexts`)
+    so the selected entry can be highlighted; `clearMessages()` resets selection.
+- Updated the `ChatPanel.h` header docs (selection section, eventFilter, new
+  members) per the header-documentation rule.
+- Added test `selectingAChatMessageTracksAndSignals` covering initial -1,
+  selection + signal, same-index no-op, switching, -1 clear, out-of-range
+  ignore, and reset on clearMessages().
+
+**Tests/checks run**
+- Built and ran the full suite via the MinGW kit's make (`mingw32-make test`,
+  Qt 6.11.1 + MinGW 13.1.0): build succeeded, `1/1 Test #1: uml_tests ... Passed`,
+  100% passed (3.37s).
+
+**What remains (Section 6)**
+- Remaining unchecked acceptance criteria: user can revert the workspace to the
+  state immediately after the selected message; reverting updates the
+  canvas/document state; reverting logs a new action. Sections 7, 8, and 9 also
+  have remaining unchecked items.

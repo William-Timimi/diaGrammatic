@@ -2,6 +2,7 @@
 
 #include <QWidget>
 #include <QStringList>
+#include <QList>
 
 #include "ChatMessage.h"
 #include "ActionLogMessage.h"
@@ -47,6 +48,12 @@ class QEvent;
  * never inject markup. clearMessages() empties the list; messageCount() and
  * messageTextAt() expose the rendered list for tests.
  *
+ * Selection: single-clicking an entry (or calling setSelectedIndex()) marks it as
+ * the currently selected timeline entry, highlights it, and emits
+ * selectionChanged(index). selectedIndex() returns the selected entry's 0-based
+ * index, or -1 when nothing is selected. Selecting an entry is how the user picks
+ * the message whose workspace state they may then revert to (PRD Section 6).
+ *
  * Revert-to-message: each rendered entry stores an opaque workspace snapshot
  * (see snapshotAt()). Double-clicking an entry (or calling requestRevert()) emits
  * revertRequested(index); MainWindow restores that entry's snapshot into the
@@ -84,6 +91,10 @@ public:
 
     // Whether the panel is currently collapsed to just its header bar.
     bool isMinimised() const { return m_minimised; }
+
+    // The 0-based index of the currently selected timeline entry, or -1 if no
+    // entry is selected (the default, and after clearMessages()).
+    int selectedIndex() const { return m_selectedIndex; }
 
     // Append a chat entry (user/AI/system text) to the bottom of the message
     // list and scroll it into view. Renders a bold sender label + time heading
@@ -136,6 +147,13 @@ public slots:
     // no-op. Invoked by Enter in the field and by the Send button.
     void sendCurrentMessage();
 
+    // Select the timeline entry at `index` (0-based, in the order added), or pass
+    // -1 to clear the selection. Validates the index (out-of-range values other
+    // than -1 are ignored). Updates the visual highlight and emits
+    // selectionChanged(index) when the selection actually changes; a no-op (no
+    // signal) if `index` is already selected. Invoked by single-clicking an entry.
+    void setSelectedIndex(int index);
+
     // Request a revert of the workspace to the state captured immediately after
     // the timeline entry at `index` (0-based, in the order added). Validates the
     // index and, if in range, emits revertRequested(index); out-of-range is a
@@ -148,6 +166,11 @@ signals:
     // button or setMinimised()/toggleMinimised()).
     void minimisedChanged(bool minimised);
 
+    // Emitted when the selected timeline entry changes (via a single click or
+    // setSelectedIndex()). `index` is the newly selected 0-based entry index, or
+    // -1 when the selection was cleared.
+    void selectionChanged(int index);
+
     // Emitted when the user submits a non-empty message via the input box. The
     // text is trimmed of surrounding whitespace. A later Section 6 task connects
     // this to the AI provider and appends the message to the timeline.
@@ -159,7 +182,8 @@ signals:
     void revertRequested(int index);
 
 protected:
-    // Watches the rendered entry labels for a double-click and turns it into a
+    // Watches the rendered entry labels for mouse clicks: a single click selects
+    // that entry (setSelectedIndex), and a double-click turns into a
     // requestRevert() for that entry's index (entries carry their index in the
     // "chatEntryIndex" dynamic property). Other events pass through.
     bool eventFilter(QObject* watched, QEvent* event) override;
@@ -169,6 +193,10 @@ private:
     // stretch), record its plain text for messageTextAt() and its workspace
     // `snapshot` for snapshotAt(), and scroll to it.
     void appendEntry(QLabel* entry, const QString& plainText, const QString& snapshot);
+
+    // Apply or clear the visual highlight on the entry at `index` (no-op if out of
+    // range). Used by setSelectedIndex() to mark the selected entry.
+    void applyEntryHighlight(int index, bool selected);
 
     QLabel* m_titleLabel;            // Header bar title ("AI Chat")
     QToolButton* m_toggleButton;     // Header minimise/expand control
@@ -181,5 +209,7 @@ private:
     QPushButton* m_sendButton;       // Send button next to the input field
     QStringList m_messageTexts;      // Plain text of each rendered entry, in order
     QStringList m_snapshots;         // Workspace snapshot per entry (parallel to m_messageTexts)
+    QList<QLabel*> m_entries;        // Rendered entry labels, in order (parallel to m_messageTexts)
+    int m_selectedIndex;             // Currently selected entry index, or -1 for none
     bool m_minimised;                // True when collapsed to just the header bar
 };

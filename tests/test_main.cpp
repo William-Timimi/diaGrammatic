@@ -4440,6 +4440,56 @@ private slots:
         QCOMPARE(spy.count(), 0);
     }
 
+    // Section 6 acceptance criterion: "User can select a previous chat message."
+    // setSelectedIndex tracks the selected entry, emits selectionChanged on a real
+    // change, and validates the index (only -1 clears; other out-of-range values
+    // are ignored).
+    void selectingAChatMessageTracksAndSignals() {
+        ChatPanel panel;
+        panel.addChatMessage(ChatMessage::user("first"), "SNAP-A");
+        panel.addActionLog(ActionLogMessage::addedElement("Dog"), "SNAP-B");
+        panel.addChatMessage(ChatMessage::ai("third"), "SNAP-C");
+
+        // Nothing selected initially.
+        QCOMPARE(panel.selectedIndex(), -1);
+
+        QSignalSpy spy(&panel, &ChatPanel::selectionChanged);
+
+        // Selecting a valid entry updates the index and signals it.
+        panel.setSelectedIndex(2);
+        QCOMPARE(panel.selectedIndex(), 2);
+        QCOMPARE(spy.count(), 1);
+        QCOMPARE(spy.takeFirst().at(0).toInt(), 2);
+
+        // Re-selecting the same entry is a no-op (no extra signal).
+        panel.setSelectedIndex(2);
+        QCOMPARE(spy.count(), 0);
+
+        // Selecting a different entry changes the selection.
+        panel.setSelectedIndex(0);
+        QCOMPARE(panel.selectedIndex(), 0);
+        QCOMPARE(spy.count(), 1);
+        QCOMPARE(spy.takeFirst().at(0).toInt(), 0);
+
+        // -1 clears the selection.
+        panel.setSelectedIndex(-1);
+        QCOMPARE(panel.selectedIndex(), -1);
+        QCOMPARE(spy.count(), 1);
+        QCOMPARE(spy.takeFirst().at(0).toInt(), -1);
+
+        // Out-of-range (non -1) values are ignored: no change, no signal.
+        panel.setSelectedIndex(0);
+        spy.clear();
+        panel.setSelectedIndex(99);
+        panel.setSelectedIndex(-5);
+        QCOMPARE(panel.selectedIndex(), 0);
+        QCOMPARE(spy.count(), 0);
+
+        // Clearing the timeline resets the selection.
+        panel.clearMessages();
+        QCOMPARE(panel.selectedIndex(), -1);
+    }
+
     // Section 6 acceptance-criteria pass: user, AI, and system messages all appear
     // in the chat alongside a logged action, in one chronological timeline, and
     // every entry renders its own timestamp ("Each chat message/action has a

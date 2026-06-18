@@ -23,6 +23,7 @@ ChatPanel::ChatPanel(QWidget* parent)
       m_messageLayout(nullptr),
       m_inputEdit(nullptr),
       m_sendButton(nullptr),
+      m_selectedIndex(-1),
       m_minimised(false) {
 
     QVBoxLayout* outer = new QVBoxLayout(this);
@@ -176,6 +177,7 @@ void ChatPanel::appendEntry(QLabel* entry, const QString& plainText, const QStri
     m_messageLayout->insertWidget(m_messageLayout->count() - 1, entry);
     m_messageTexts.append(plainText);
     m_snapshots.append(snapshot);
+    m_entries.append(entry);
 
     // Scroll to the newest entry once the layout has updated.
     QTimer::singleShot(0, this, [this]() {
@@ -195,6 +197,8 @@ void ChatPanel::clearMessages() {
     }
     m_messageTexts.clear();
     m_snapshots.clear();
+    m_entries.clear();
+    m_selectedIndex = -1;
 }
 
 int ChatPanel::messageCount() const {
@@ -213,6 +217,32 @@ QString ChatPanel::snapshotAt(int index) const {
     return m_snapshots.at(index);
 }
 
+void ChatPanel::setSelectedIndex(int index) {
+    // -1 clears the selection; any other out-of-range value is ignored.
+    if (index != -1 && (index < 0 || index >= m_messageTexts.size()))
+        return;
+    if (index == m_selectedIndex)
+        return;
+
+    applyEntryHighlight(m_selectedIndex, false);
+    m_selectedIndex = index;
+    applyEntryHighlight(m_selectedIndex, true);
+
+    emit selectionChanged(m_selectedIndex);
+}
+
+void ChatPanel::applyEntryHighlight(int index, bool selected) {
+    if (index < 0 || index >= m_entries.size())
+        return;
+    QLabel* entry = m_entries.at(index);
+    if (!entry)
+        return;
+    // A subtle blue wash marks the selected entry; clear it otherwise.
+    entry->setStyleSheet(selected
+                             ? QStringLiteral("background:#D6E4F0; border-radius:3px;")
+                             : QString());
+}
+
 void ChatPanel::requestRevert(int index) {
     if (index < 0 || index >= m_messageTexts.size())
         return;
@@ -220,12 +250,19 @@ void ChatPanel::requestRevert(int index) {
 }
 
 bool ChatPanel::eventFilter(QObject* watched, QEvent* event) {
-    if (event->type() == QEvent::MouseButtonDblClick) {
+    const QEvent::Type type = event->type();
+    if (type == QEvent::MouseButtonPress || type == QEvent::MouseButtonDblClick) {
         if (QWidget* w = qobject_cast<QWidget*>(watched)) {
             const QVariant idx = w->property("chatEntryIndex");
             if (idx.isValid()) {
-                requestRevert(idx.toInt());
-                return true;  // consume the double-click
+                // Single click selects the entry; double-click also requests a
+                // revert (the press that begins the double-click already selected
+                // it). Don't consume the single press so text selection still works.
+                setSelectedIndex(idx.toInt());
+                if (type == QEvent::MouseButtonDblClick) {
+                    requestRevert(idx.toInt());
+                    return true;  // consume the double-click
+                }
             }
         }
     }
