@@ -4494,3 +4494,33 @@
   Ollama URL+model; and tokens not printed in logs. The underlying load/save and
   schema logic is implemented and tested at the model level — these remaining
   items are verification/check-off tasks.
+
+## 2026-06-18 — Verify missing settings files create defaults (Section 4)
+
+**What changed**
+- Backed Section 4's acceptance criterion "Missing settings files are handled by
+  creating default settings." The behavior is already implemented
+  (`Settings::loadOrCreateDefaults()` writes a fresh defaults file when none
+  exists) and wired into app startup (`MainWindow.cpp:126` calls
+  `loadOrCreateDefaults()`).
+- Strengthened the existing
+  `TestSettings::loadOrCreateDefaultsWritesDefaultsWhenMissing()` test in
+  `tests/test_main.cpp` so it asserts the missing-file path writes a COMPLETE
+  default settings document (every field) rather than just two keys: reloaded
+  enabledProvider=none, empty Claude/OpenAI tokens, default Ollama base URL,
+  empty Ollama model, and prompt mode=natural_language.
+- No production code changed — this was a verification/check-off task.
+- Checked off "Missing settings files are handled by creating default settings"
+  in PRD.md (Section 4 Acceptance Criteria).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.39s).
+
+**What remains (Section 4)**
+- Next unchecked acceptance criteria: invalid settings files handled gracefully;
+  the schema includes an AI section; provider selection
+  (none/claude/openai/ollama); saving each token / Ollama URL+model; and tokens
+  not printed in logs. The underlying load/save and schema logic is implemented
+  and tested — these remaining items are verification/check-off tasks.

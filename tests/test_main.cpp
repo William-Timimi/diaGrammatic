@@ -2295,11 +2295,18 @@ private slots:
         // Returns default settings...
         QCOMPARE(s.ai.enabledProvider, QString(AiProvider::None));
         QCOMPARE(s.ai.ollamaBaseUrl, QStringLiteral("http://localhost:11434"));
-        // ...and persisted a defaults file that loads back identically.
+        // ...and persisted a defaults file that loads back identically. The
+        // written document must be a COMPLETE default settings document (every
+        // field), not just a couple of keys — this backs the "missing settings
+        // files are handled by creating default settings" criterion.
         QVERIFY(QFileInfo::exists(path));
         Settings reloaded = Settings::load(path);
         QCOMPARE(reloaded.ai.enabledProvider, QString(AiProvider::None));
+        QVERIFY(reloaded.ai.claudeApiToken.isEmpty());
+        QVERIFY(reloaded.ai.openAiApiToken.isEmpty());
         QCOMPARE(reloaded.ai.ollamaBaseUrl, QStringLiteral("http://localhost:11434"));
+        QVERIFY(reloaded.ai.ollamaModel.isEmpty());
+        QCOMPARE(reloaded.prompt.mode, QString(PromptMode::NaturalLanguage));
     }
 
     void loadCorruptFileReportsCorrupt() {
