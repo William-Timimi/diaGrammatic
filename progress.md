@@ -6052,3 +6052,35 @@ succeeded, ctest `uml_tests` passed (1/1, 100%, 3.74s).
 boxes still unchecked, plus Phase 6 structured-AI and Phase 7 snapshot/revert
 tracking boxes — their detailed feature sections are already complete; these are
 catch-up ticks to verify next.
+
+---
+
+## 2026-06-18 — Verify and check off "Add AI messages" (PRD Phase 5)
+
+**What changed:** Verified AI messages are fully implemented in the chat; checked
+off the lagging tracking box in PRD.md Section 10, Phase 5. No source changes — the
+detailed Section 6 (whose AI-message criteria/tasks are complete) already covers
+this; the implementation-order box just lagged.
+
+**Verification:**
+- Model: `src/widgets/ChatMessage.h` provides `ChatMessage::ai(text, ts)` with an
+  "AI" sender label (`senderLabel()` returns "AI") and "HH:mm" formatted time.
+- Wiring: `MainWindow::onChatMessageSubmitted` (src/MainWindow.cpp:950) builds the
+  enabled provider's client, sends the request, parses the structured response, and
+  appends the user-facing `message` text as an AI entry via
+  `m_chatPanel->addChatMessage(ChatMessage::ai(display), ...)` (src/MainWindow.cpp:1028).
+  Provider errors / invalid responses are surfaced as System messages instead.
+- Rendering: `ChatPanel::addChatMessage()` renders the AI row with its sender label,
+  body, and timestamp like any other entry.
+- Tests: `TestChatPanel::timelineShowsAllSendersAndActionWithTimestamps`
+  (tests/test_main.cpp:4651) asserts an AI message renders with "AI", its body, and
+  its "09:03" timestamp; `TestChatMessage` (~4806) checks the `ai()` factory sender
+  and that `senderLabel()` returns "AI".
+
+**Tests/checks run:** `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0, added to PATH) —
+build succeeded, ctest `uml_tests` passed (1/1, 100%, 3.06s).
+
+**What remains (PRD Phase 5):** "Add action logging" tracking box still unchecked,
+plus Phase 6 structured-AI and Phase 7 snapshot/revert tracking boxes — their
+detailed feature sections are already complete; these are catch-up ticks to verify
+next.
