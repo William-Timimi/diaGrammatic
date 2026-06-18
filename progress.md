@@ -2527,3 +2527,49 @@
   prompt, JSON validation, invalid-JSON handling, snapshots) are also still
   unchecked.
 - Remaining PRD sections 8–9 (snapshots/revert, natural-language prompts).
+
+## 2026-06-18 — Log applied operations in chat (Section 7)
+
+**What changed**
+- `MainWindow::onChatMessageSubmitted()` (`src/MainWindow.cpp`) now APPLIES the
+  structured reply's `operations` (previously parsed/displayed but never applied)
+  and logs each one in the chat timeline. After displaying the user-facing
+  `message`, if the response has operations it calls
+  `AiOperationApplier::apply(structured, designsDirectory())` — rooting the
+  operations at the designs folder (the app's workspace root) so the applier's
+  per-operation path-safety gate keeps writes inside the workspace. For each
+  outcome:
+  - applied → `logAction(ActionLogMessage::appliedAiDiff(detail))`, where the
+    detail is `"<type> <path>"` (e.g. `create_file foo.uml`). This is the
+    "Applied AI diff" action entry the PRD's "Log applied operations in chat" task
+    asks for, and (via `logAction`) it captures a fresh workspace snapshot so the
+    user can revert to the post-apply state.
+  - failed → a "System" chat entry `"Operation failed (<type> <path>): <reason>"`,
+    so failures are surfaced rather than silently dropped (this also begins to
+    satisfy the still-unchecked "Failed operations are reported clearly" criterion;
+    its own task box is left unchecked pending dedicated coverage).
+- Added the `ai/AiOperationApplier.h` include to `src/MainWindow.cpp` and updated
+  the `onChatMessageSubmitted` header doc in `src/MainWindow.h` to describe the
+  apply-and-log behavior.
+- Checked off "Log applied operations in chat" (Section 7 Implementation Tasks)
+  and the "Applied operations are logged in chat" acceptance criterion in PRD.md.
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  `bin` dir added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.24s).
+- The wiring lives in a slot driving a live AiClient + ChatPanel, so the chat
+  logging itself is verified by inspection (consistent with the other chat/GUI
+  entries): a valid reply with operations applies them via the already-tested
+  `AiOperationApplier` and appends an "Applied AI diff" action per success / a
+  "System" failure entry per failure. The applier's per-type handlers and
+  path-safety are already covered by the Section 7 `TestAiOperationApplier` tests.
+
+**What remains (Section 7)**
+- Still unchecked: the Section 7 tests/verification-notes task, and several
+  acceptance criteria (system prompt, AI-JSON-requested, JSON validation,
+  invalid-JSON handling, replace_file/create_file apply criteria, failed-ops
+  reporting, snapshots). The apply path is now wired, so the
+  `replace_file`/`create_file` "can apply" criteria are effectively satisfied via
+  the chat flow + applier tests, left for an acceptance-criteria pass.
+- Remaining PRD sections 8–9 (snapshots/revert, natural-language prompts).

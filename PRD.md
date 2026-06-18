@@ -713,7 +713,7 @@ Rules:
 * [x] The app can apply `delete_file` operations.
 * [x] The app can apply `patch_file` operations.
 * [x] The app can apply `update_workspace_document` operations.
-* [ ] Applied operations are logged in chat.
+* [x] Applied operations are logged in chat.
 * [ ] Failed operations are reported clearly.
 * [ ] Workspace snapshots are created before or after AI changes so the user can revert.
 
@@ -730,7 +730,7 @@ Rules:
 * [x] Add support for `patch_file`.
 * [x] Add support for `update_workspace_document`.
 * [x] Display the user-facing `message` in chat.
-* [ ] Log applied operations in chat.
+* [x] Log applied operations in chat.
 * [ ] Add tests or manual verification notes.
 
 ---

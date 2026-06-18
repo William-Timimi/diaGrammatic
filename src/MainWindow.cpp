@@ -15,6 +15,7 @@
 #include "ai/AiTypes.h"
 #include "ai/StructuredAiResponseParser.h"
 #include "ai/StructuredAiResponse.h"
+#include "ai/AiOperationApplier.h"
 #include "prompt/PromptWindow.h"
 #include "serialization/DiagramSerializer.h"
 #include "components/DiagramComponent.h"
@@ -876,6 +877,31 @@ void MainWindow::onChatMessageSubmitted(const QString& text) {
 
     m_chatPanel->addChatMessage(ChatMessage::ai(display),
         captureWorkspaceSnapshot());
+
+    // Apply any file/workspace operations the model proposed and LOG each one in
+    // the chat timeline (PRD Section 7: "Log applied operations in chat"). The
+    // operations are rooted at the designs folder (the app's workspace root) and
+    // path-safety is enforced per-operation by AiOperationApplier. Each
+    // successfully-applied operation becomes an "Applied AI diff" action entry;
+    // each failure is surfaced as a system message so failures are reported
+    // clearly rather than silently dropped.
+    if (structured.hasOperations()) {
+        const AiOperationApplier::ApplyReport report =
+            AiOperationApplier::apply(structured, designsDirectory());
+        for (const AiOperationApplier::OperationOutcome& outcome : report.outcomes) {
+            const QString target = outcome.path.isEmpty()
+                ? outcome.type
+                : outcome.type + QStringLiteral(" ") + outcome.path;
+            if (outcome.applied) {
+                logAction(ActionLogMessage::appliedAiDiff(target));
+            } else {
+                m_chatPanel->addChatMessage(ChatMessage::system(
+                    QStringLiteral("Operation failed (") + target +
+                    QStringLiteral("): ") + outcome.message),
+                    captureWorkspaceSnapshot());
+            }
+        }
+    }
 }
 
 void MainWindow::onChatRevertRequested(int index) {

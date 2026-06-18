@@ -167,7 +167,11 @@ private slots:
     // crashing or echoing raw JSON. For a valid reply, ONLY the structured
     // `message` field is appended as an "AI" entry (never the raw JSON or operation
     // content); if `message` is empty it falls back to `summary`, then to a neutral
-    // placeholder so the user always sees a reply.
+    // placeholder so the user always sees a reply. Any `operations` in the reply
+    // are then applied to the designs-folder workspace (AiOperationApplier, which
+    // enforces per-operation path safety): each applied operation is logged as an
+    // "Applied AI diff" action entry, and each failed operation is surfaced as a
+    // "System" entry describing the failure.
     void onChatMessageSubmitted(const QString& text);
 
     // Receiver for the ChatPanel's revertRequested signal. Reverts the workspace
