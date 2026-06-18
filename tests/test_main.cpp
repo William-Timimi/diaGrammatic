@@ -2072,6 +2072,41 @@ private slots:
         QVERIFY(s.prompt.isValidMode());
     }
 
+    void schemaIncludesAiSection() {
+        // Section 4: "The settings schema includes an AI section." Assert the
+        // serialized settings document carries a nested "ai" object with every
+        // expected provider field, so the on-disk schema (not just the in-memory
+        // struct) exposes the AI configuration.
+        Settings s;
+        QString error;
+        const QJsonDocument doc = QJsonDocument::fromJson(s.toJson());
+        QVERIFY(doc.isObject());
+        const QJsonObject root = doc.object();
+
+        QVERIFY2(root.contains(QStringLiteral("ai")), "settings JSON has no \"ai\" section");
+        QVERIFY(root.value(QStringLiteral("ai")).isObject());
+        const QJsonObject ai = root.value(QStringLiteral("ai")).toObject();
+
+        // The enabled-provider selector lives at the top of the AI section.
+        QVERIFY(ai.contains(QStringLiteral("enabledProvider")));
+        QCOMPARE(ai.value(QStringLiteral("enabledProvider")).toString(),
+                 QString(AiProvider::None));
+
+        // Per-provider sub-sections: Claude / OpenAI tokens and Ollama URL+model.
+        QVERIFY(ai.value(QStringLiteral("claude")).toObject()
+                    .contains(QStringLiteral("apiToken")));
+        QVERIFY(ai.value(QStringLiteral("openai")).toObject()
+                    .contains(QStringLiteral("apiToken")));
+        const QJsonObject ollama = ai.value(QStringLiteral("ollama")).toObject();
+        QVERIFY(ollama.contains(QStringLiteral("baseUrl")));
+        QVERIFY(ollama.contains(QStringLiteral("model")));
+
+        // The serialized AI section round-trips back to the default model.
+        Settings back = Settings::fromJson(s.toJson(), &error);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        QCOMPARE(back.ai.enabledProvider, QString(AiProvider::None));
+    }
+
     void roundTripsThroughJson() {
         Settings s;
         s.ai.enabledProvider = AiProvider::Claude;

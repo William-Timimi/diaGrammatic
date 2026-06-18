@@ -464,7 +464,7 @@ ollama
 * [x] The app saves settings when changed.
 * [x] Missing settings files are handled by creating default settings.
 * [x] Invalid settings files are handled gracefully.
-* [ ] The settings schema includes an AI section.
+* [x] The settings schema includes an AI section.
 * [ ] Users can select `none`, `claude`, `openai`, or `ollama` as the enabled provider.
 * [ ] Claude token can be saved.
 * [ ] ChatGPT/OpenAI token can be saved.

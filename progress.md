@@ -4555,3 +4555,32 @@
   provider selection (none/claude/openai/ollama); saving each token / Ollama
   URL+model; and tokens not printed in logs. The underlying logic is implemented
   and tested — these remaining items are verification/check-off tasks.
+
+## 2026-06-18 — Verify the settings schema includes an AI section (Section 4)
+
+**What changed**
+- Backed Section 4's acceptance criterion "The settings schema includes an AI
+  section." The schema already carries it: `Settings::ai` is an `AiSettings`
+  struct serialized under the top-level `"ai"` key by `Settings::toJson()`
+  (`src/Settings.h`, `src/Settings.cpp`), with `enabledProvider` plus nested
+  `claude`/`openai`/`ollama` sub-sections.
+- Added `TestSettings::schemaIncludesAiSection()` to `tests/test_main.cpp`. It
+  parses the serialized default settings document and asserts the on-disk JSON
+  (not just the in-memory struct) contains an `"ai"` object holding
+  `enabledProvider` (default `none`), `claude.apiToken`, `openai.apiToken`, and
+  `ollama.baseUrl` + `ollama.model`, and that the section round-trips back to
+  the default model.
+- No production code changed — this was a verification/check-off task.
+- Checked off "The settings schema includes an AI section" in PRD.md (Section 4
+  Acceptance Criteria).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.32s).
+
+**What remains (Section 4)**
+- Next unchecked acceptance criteria: provider selection
+  (none/claude/openai/ollama); saving each token / Ollama URL+model; and tokens
+  not printed in logs. The underlying load/save and schema logic is implemented
+  and tested — these remaining items are verification/check-off tasks.
