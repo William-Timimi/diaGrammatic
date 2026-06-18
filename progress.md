@@ -6022,3 +6022,33 @@ succeeded (ninja no-op), ctest `uml_tests` passed (1/1, 100%, 3.49s).
 "Add action logging" tracking boxes still unchecked, plus Phase 6
 structured-AI and Phase 7 snapshot/revert tracking boxes — their detailed
 feature sections are already complete; these are catch-up ticks to verify next.
+
+---
+
+## 2026-06-18 — Verify and check off "Add user messages" (PRD Phase 5)
+
+**What changed:** Verified user messages are fully implemented in the chat; checked
+off the lagging tracking box in PRD.md Section 10, Phase 5. No source changes — the
+detailed Section 6 (whose user-message criteria/tasks are complete) already covers
+this; the implementation-order box just lagged.
+
+**Verification:**
+- Model: `src/widgets/ChatMessage.h` provides `ChatMessage::user(text, ts)` with a
+  "You" sender label and "HH:mm" formatted time.
+- Rendering: `ChatPanel::addChatMessage()` (src/widgets/ChatPanel.h) appends a row
+  showing the bold sender label + time and the wrapped, HTML-escaped body.
+- Wiring: typing+submitting emits `ChatPanel::messageSubmitted(text)`, connected in
+  MainWindow (src/MainWindow.cpp:399) to `onChatMessageSubmitted`, which appends the
+  user's message via `addChatMessage(ChatMessage::user(text), ...)`
+  (src/MainWindow.cpp:956).
+- Tests: `TestChatPanel`/`TestChatMessage` (tests/test_main.cpp ~4378, ~4795) cover
+  rendering a user message, the sender label "You", and the submit→messageSubmitted
+  signal path.
+
+**Tests/checks run:** `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0 on PATH) — build
+succeeded, ctest `uml_tests` passed (1/1, 100%, 3.74s).
+
+**What remains (PRD Phase 5):** "Add AI messages", "Add action logging" tracking
+boxes still unchecked, plus Phase 6 structured-AI and Phase 7 snapshot/revert
+tracking boxes — their detailed feature sections are already complete; these are
+catch-up ticks to verify next.

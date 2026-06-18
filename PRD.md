@@ -929,7 +929,7 @@ Claude should work through these in small commits.
 ## Phase 5: Chat UI
 
 * [x] Add minimisable bottom chat panel.
-* [ ] Add user messages.
+* [x] Add user messages.
 * [ ] Add AI messages.
 * [ ] Add action logging.
 * [x] Connect chat input to AI interface.
