@@ -120,6 +120,10 @@ MainWindow::MainWindow(QWidget* parent)
         clipboard->setText(m_promptWindow->promptText());
     });
 
+    // Apply the persisted prompt-generation mode (Section 9) so the Prompt
+    // Generator tab honors the natural_language / raw_uml setting from startup.
+    m_promptWindow->setPromptMode(Settings::loadOrCreateDefaults().prompt.mode);
+
     // Startup: if a "designs" folder exists, open editor mode and load it;
     // otherwise show the landing page.
     if (QDir(m_designsDir).exists()) {
@@ -817,6 +821,10 @@ void MainWindow::showSettingsDialog() {
     Settings current = Settings::loadOrCreateDefaults();
     SettingsDialog dialog(current, this);
     dialog.exec();  // the dialog persists on OK; nothing to do here on cancel
+
+    // Re-apply the (possibly changed) prompt-generation mode so the Prompt
+    // Generator tab reflects a natural_language / raw_uml change without a restart.
+    m_promptWindow->setPromptMode(Settings::loadOrCreateDefaults().prompt.mode);
 }
 
 QString MainWindow::captureWorkspaceSnapshot() {

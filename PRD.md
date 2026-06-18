@@ -859,8 +859,8 @@ The Dog class inherits from the Animal class.
 
 ## Acceptance Criteria
 
-* [ ] The default prompt generation mode is natural language.
-* [ ] The raw UML mode still exists.
+* [x] The default prompt generation mode is natural language.
+* [x] The raw UML mode still exists.
 * [ ] The user can choose natural language or raw UML mode in settings.
 * [ ] Class names are described in natural language.
 * [ ] Fields/attributes are described in natural language.
@@ -885,7 +885,7 @@ The Dog class inherits from the Animal class.
 * [x] Add natural language prompt generation for associations.
 * [x] Add natural language prompt generation for tech stack diagrams.
 * [x] Preserve raw UML output mode.
-* [ ] Add tests or manual verification notes.
+* [x] Add tests or manual verification notes.
 
 ---
 
@@ -954,7 +954,7 @@ Claude should work through these in small commits.
 * [x] Add prompt generation mode setting.
 * [x] Implement natural language generation from UML.
 * [x] Preserve raw UML mode.
-* [ ] Add tests/manual verification.
+* [x] Add tests/manual verification.
 
 ---
 

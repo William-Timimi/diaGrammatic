@@ -163,7 +163,10 @@ private slots:
     // Opens the modal SettingsDialog for editing AI provider configuration.
     // Loads the current settings from the OS-specific settings file (creating a
     // defaults file if none exists), shows the dialog, and on OK the dialog
-    // persists the edits back to that file. No-op effect on cancel.
+    // persists the edits back to that file. No-op effect on cancel. After the
+    // dialog closes it re-applies the persisted prompt-generation mode to the
+    // Prompt Generator tab so a natural_language/raw_uml change takes effect
+    // immediately.
     void showSettingsDialog();
 
     // --- Chat (AI) ---

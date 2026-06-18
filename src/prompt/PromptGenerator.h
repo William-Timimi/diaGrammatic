@@ -72,6 +72,19 @@ public:
     //    from()/to() is this component (each rendered "from -> to").
     static QString generate(DiagramCanvas* canvas, PromptPreset preset);
 
+    // Mode-aware dispatch (Section 9). Produces the prompt for `canvas` according
+    // to the prompt-generation `mode` string (a Settings::prompt.mode value, i.e.
+    // one of the PromptMode constants in Settings.h):
+    //   - PromptMode::RawUml ("raw_uml")            -> rawUml(canvas, preset)
+    //   - anything else (incl. PromptMode::          -> naturalLanguage(canvas)
+    //     NaturalLanguage, an empty/unknown string)
+    // The fallback is the natural-language description, matching the app default
+    // (Settings::prompt.mode defaults to "natural_language"). This is the single
+    // entry point the UI uses so callers don't branch on the mode themselves.
+    // `preset` only affects raw UML output; natural language ignores it.
+    static QString generateForMode(DiagramCanvas* canvas, PromptPreset preset,
+                                   const QString& mode);
+
     // Raw UML output mode (Section 9 "raw_uml" prompt mode). Returns the existing
     // structured Markdown prompt produced by generate() above, UNCHANGED. This is
     // the output the app uses when the prompt-generation setting is

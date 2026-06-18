@@ -4593,6 +4593,42 @@ private slots:
     void naturalLanguageReturnsEmptyForNull() {
         QVERIFY(PromptGenerator::naturalLanguage(nullptr).isEmpty());
     }
+
+    // Section 9 mode dispatch: generateForMode() routes to the right generator
+    // based on a Settings::prompt.mode string. "raw_uml" -> rawUml(); the default
+    // "natural_language" and any unknown/empty value -> naturalLanguage().
+    void generateForModeRawUmlMatchesRawUml() {
+        DiagramCanvas canvas(DiagramType::ClassDiagram);
+        ClassComponent* dog = new ClassComponent();
+        dog->setName("Dog");
+        canvas.addComponent(dog);
+        QCOMPARE(PromptGenerator::generateForMode(&canvas, PromptPreset::OverviewFirst,
+                                                  PromptMode::RawUml),
+                 PromptGenerator::rawUml(&canvas, PromptPreset::OverviewFirst));
+    }
+
+    void generateForModeNaturalLanguageMatchesNaturalLanguage() {
+        DiagramCanvas canvas(DiagramType::ClassDiagram);
+        ClassComponent* dog = new ClassComponent();
+        dog->setName("Dog");
+        canvas.addComponent(dog);
+        QCOMPARE(PromptGenerator::generateForMode(&canvas, PromptPreset::OverviewFirst,
+                                                  PromptMode::NaturalLanguage),
+                 PromptGenerator::naturalLanguage(&canvas));
+    }
+
+    void generateForModeUnknownModeFallsBackToNaturalLanguage() {
+        DiagramCanvas canvas(DiagramType::ClassDiagram);
+        ClassComponent* dog = new ClassComponent();
+        dog->setName("Dog");
+        canvas.addComponent(dog);
+        // Unknown and empty modes both default to the natural-language description.
+        QCOMPARE(PromptGenerator::generateForMode(&canvas, PromptPreset::OverviewFirst,
+                                                  "bogus_mode"),
+                 PromptGenerator::naturalLanguage(&canvas));
+        QCOMPARE(PromptGenerator::generateForMode(&canvas, PromptPreset::OverviewFirst, ""),
+                 PromptGenerator::naturalLanguage(&canvas));
+    }
 };
 
 // ===========================================================================

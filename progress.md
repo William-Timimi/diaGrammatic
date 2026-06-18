@@ -1,5 +1,53 @@
 # Progress Log
 
+## 2026-06-18 — Wire prompt-mode dispatch (Section 9 / Phase 8)
+
+**What changed**
+- Added `PromptGenerator::generateForMode(canvas, preset, mode)` (declared in
+  `src/prompt/PromptGenerator.h`, implemented in the `.cpp`). It is the single,
+  mode-aware entry point the UI uses: given a `Settings::prompt.mode` string it
+  routes `PromptMode::RawUml` ("raw_uml") to `rawUml(canvas, preset)` and every
+  other value (the default `PromptMode::NaturalLanguage`, or any unknown/empty
+  string) to `naturalLanguage(canvas)`. This is what finally CONNECTS the
+  Section 9 natural-language generators to the running app — previously
+  `naturalLanguage()`/`rawUml()` existed but nothing called them. Added the
+  `../Settings.h` include for the `PromptMode` constants.
+- `PromptWindow` now honors the mode: added a `m_promptMode` member (defaults to
+  `PromptMode::NaturalLanguage`) and a `setPromptMode(const QString&)` setter that
+  regenerates immediately; `regeneratePrompt()` now calls `generateForMode(...,
+  m_promptMode)` instead of `generate(...)`. Updated the class/setter/member docs
+  in `src/prompt/PromptWindow.h`.
+- `MainWindow` applies the persisted mode: it calls
+  `m_promptWindow->setPromptMode(Settings::loadOrCreateDefaults().prompt.mode)`
+  once at construction (after wiring the OptionsPanel signals) and again after
+  `showSettingsDialog()`'s dialog closes, so a natural_language/raw_uml change
+  takes effect without a restart. Updated the `showSettingsDialog()` header doc.
+
+**Tests/checks run**
+- Added three cases to `TestPromptGenerator` in `tests/test_main.cpp`:
+  `generateForModeRawUmlMatchesRawUml`,
+  `generateForModeNaturalLanguageMatchesNaturalLanguage`, and
+  `generateForModeUnknownModeFallsBackToNaturalLanguage` (unknown + empty mode
+  both fall back to the natural-language output).
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.74s).
+- The PromptWindow/MainWindow wiring is a GUI interaction, so verified by
+  inspection: the Prompt Generator tab renders natural language by default and the
+  raw UML structured prompt when `prompt.mode` is `raw_uml`.
+- Checked off Section 9 acceptance criteria "The default prompt generation mode is
+  natural language" and "The raw UML mode still exists", the Section 9
+  "Add tests or manual verification notes" implementation task, and the Phase 8
+  "Add tests/manual verification" box in PRD.md.
+
+**What remains**
+- Section 9 acceptance criterion "The user can choose natural language or raw UML
+  mode in settings" still needs a mode selector in `SettingsDialog` (the AI-only
+  dialog has no prompt-mode control yet); the backend (`Settings.prompt.mode`,
+  load/save) and the dispatch are now both in place for it.
+- Remaining acceptance-criteria boxes across Sections 4–8 (settings UI coverage,
+  AI interface, chat window, structured responses, snapshots/revert).
+
 ## 2026-06-18 — Whole-document natural language generation from UML (Phase 8)
 
 **What changed**

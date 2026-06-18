@@ -4,6 +4,7 @@
 #include "../components/ClassComponent.h"
 #include "../components/TechLogoComponent.h"
 #include "../connections/Connection.h"
+#include "../Settings.h"
 
 QString PromptGenerator::generate(DiagramCanvas* canvas, PromptPreset preset) {
     switch (preset) {
@@ -16,6 +17,15 @@ QString PromptGenerator::generate(DiagramCanvas* canvas, PromptPreset preset) {
         default:
             return generateOverviewFirst(canvas);
     }
+}
+
+QString PromptGenerator::generateForMode(DiagramCanvas* canvas, PromptPreset preset,
+                                         const QString& mode) {
+    // raw_uml -> structured UML output; everything else (including the default
+    // "natural_language" and any unknown/empty value) -> natural language.
+    if (mode == PromptMode::RawUml)
+        return rawUml(canvas, preset);
+    return naturalLanguage(canvas);
 }
 
 QString PromptGenerator::rawUml(DiagramCanvas* canvas, PromptPreset preset) {

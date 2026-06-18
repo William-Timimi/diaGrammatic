@@ -23,10 +23,14 @@ class DiagramCanvas;
  * PromptGenerator layout, setContext() to prepend user-supplied context. Each
  * of these setters regenerates the displayed prompt immediately.
  *
- * Output composition: the displayed text is PromptGenerator::generate(canvas,
- * preset). If a non-empty context was provided, it is prepended verbatim,
- * followed by a literal "\n\nhere is more info\n\n" separator, then the
- * generated prompt. With no canvas the view shows "No diagram selected.".
+ * Output composition: the displayed text is
+ * PromptGenerator::generateForMode(canvas, preset, mode), where `mode` is the
+ * prompt-generation mode (Section 9; a Settings::prompt.mode value). In the
+ * default "natural_language" mode this is the readable natural-language
+ * description; in "raw_uml" mode it is the original structured Markdown prompt.
+ * If a non-empty context was provided, it is prepended verbatim, followed by a
+ * literal "\n\nhere is more info\n\n" separator, then the generated prompt. With
+ * no canvas the view shows "No diagram selected.".
  */
 class PromptWindow : public QWidget {
     Q_OBJECT
@@ -41,6 +45,12 @@ public:
 
     // Choose which PromptGenerator layout to use and regenerate immediately.
     void setPreset(PromptPreset preset);
+
+    // Choose the prompt-generation mode (Section 9) and regenerate immediately.
+    // `mode` is a Settings::prompt.mode value (one of the PromptMode constants):
+    // "raw_uml" emits the structured UML prompt; any other value (including the
+    // default "natural_language") emits the natural-language description.
+    void setPromptMode(const QString& mode);
 
     // Set user-supplied context text prepended to the generated prompt (see
     // class header for exact composition) and regenerate immediately.
@@ -66,4 +76,5 @@ private:
     QTextEdit* m_promptText;        // Read-only display widget (owned by Qt parent).
     PromptPreset m_currentPreset;   // Active layout; defaults to OverviewFirst.
     QString m_context;              // Optional user text prepended to the prompt.
+    QString m_promptMode;           // Section 9 mode; defaults to natural_language.
 };

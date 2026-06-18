@@ -1,5 +1,6 @@
 #include "PromptWindow.h"
 #include "../DiagramCanvas.h"
+#include "../Settings.h"
 #include <QVBoxLayout>
 #include <QLabel>
 
@@ -9,6 +10,7 @@ PromptWindow::PromptWindow(QWidget* parent)
     , m_promptText(new QTextEdit(this))
     , m_currentPreset(PromptPreset::OverviewFirst)
     , m_context("")
+    , m_promptMode(PromptMode::NaturalLanguage)
 {
     QVBoxLayout* mainLayout = new QVBoxLayout(this);
     mainLayout->setContentsMargins(0, 0, 0, 0);
@@ -50,6 +52,11 @@ void PromptWindow::setContext(const QString& context) {
     regeneratePrompt();
 }
 
+void PromptWindow::setPromptMode(const QString& mode) {
+    m_promptMode = mode;
+    regeneratePrompt();
+}
+
 QString PromptWindow::promptText() const {
     return m_promptText->toPlainText();
 }
@@ -60,7 +67,7 @@ void PromptWindow::regeneratePrompt() {
         return;
     }
 
-    QString prompt = PromptGenerator::generate(m_canvas, m_currentPreset);
+    QString prompt = PromptGenerator::generateForMode(m_canvas, m_currentPreset, m_promptMode);
 
     // Add context if provided
     if (!m_context.trimmed().isEmpty()) {
