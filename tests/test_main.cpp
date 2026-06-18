@@ -4334,6 +4334,61 @@ private slots:
         m.returnType = "void";
         QVERIFY(PromptGenerator::methodToNaturalLanguage("Dog", m).isEmpty());
     }
+
+    void parametersToNaturalLanguageDescribesSingleTypedArgument() {
+        ClassMethod m;
+        m.name = "bark";
+        m.parameters = "soundSpace: SoundSpace";
+        QCOMPARE(PromptGenerator::parametersToNaturalLanguage(m),
+                 QString("The bark method takes a SoundSpace argument named soundSpace."));
+    }
+
+    void parametersToNaturalLanguageChoosesAnForVowelType() {
+        ClassMethod m;
+        m.name = "area";
+        m.parameters = "w: int";
+        QCOMPARE(PromptGenerator::parametersToNaturalLanguage(m),
+                 QString("The area method takes an int argument named w."));
+    }
+
+    void parametersToNaturalLanguageDescribesUntypedArgument() {
+        ClassMethod m;
+        m.name = "bark";
+        m.parameters = "soundSpace";
+        QCOMPARE(PromptGenerator::parametersToNaturalLanguage(m),
+                 QString("The bark method takes an argument named soundSpace."));
+    }
+
+    void parametersToNaturalLanguageJoinsTwoArguments() {
+        ClassMethod m;
+        m.name = "area";
+        m.parameters = "w: int, h: int";
+        QCOMPARE(PromptGenerator::parametersToNaturalLanguage(m),
+                 QString("The area method takes an int argument named w "
+                         "and an int argument named h."));
+    }
+
+    void parametersToNaturalLanguageJoinsThreeArguments() {
+        ClassMethod m;
+        m.name = "draw";
+        m.parameters = "x: int, y: int, color: Color";
+        QCOMPARE(PromptGenerator::parametersToNaturalLanguage(m),
+                 QString("The draw method takes an int argument named x, "
+                         "an int argument named y, and a Color argument named color."));
+    }
+
+    void parametersToNaturalLanguageReportsNoArguments() {
+        ClassMethod m;
+        m.name = "bark";
+        QCOMPARE(PromptGenerator::parametersToNaturalLanguage(m),
+                 QString("The bark method takes no arguments."));
+    }
+
+    void parametersToNaturalLanguageReturnsEmptyForNamelessMethod() {
+        ClassMethod m;  // no name
+        m.parameters = "x: int";
+        QVERIFY(PromptGenerator::parametersToNaturalLanguage(m).isEmpty());
+    }
 };
 
 // ===========================================================================

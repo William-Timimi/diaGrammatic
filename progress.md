@@ -3261,3 +3261,42 @@
   UML output mode; and wiring the mode into the generator/prompt window. The
   method-level sentence is now in place for the parameter/return-type generators
   to build on.
+
+## 2026-06-18 — Natural language for method parameters (Section 9)
+
+**What changed**
+- Added `PromptGenerator::parametersToNaturalLanguage(const ClassMethod& method)`
+  (declared in `src/prompt/PromptGenerator.h`, implemented in the `.cpp`). It
+  renders one deterministic English sentence describing a method's argument list,
+  keyed on the method's own name ("The <name> method takes ..."). This is the
+  parameter half of Section 9's method description; visibility/return type stay in
+  their own generators (`methodToNaturalLanguage` / a later return-type task), so
+  this task is scoped to parameters only.
+- Behavior: the raw `method.parameters` text is split on commas; each item is
+  split on the first ':' into `name: type` (an item with no ':' is a bare name
+  with no type); empty items are ignored. Each argument becomes
+  "<a/an> <type> argument named <name>" (or "an argument named <name>" when
+  untyped). The indefinite article is chosen from the first letter of the word
+  that follows it (vowel → "an"). Phrasing: one arg → as-is; two args → joined
+  with " and " (no comma); three+ → ", "-separated with a final ", and ". No
+  parameters → "The <name> method takes no arguments.". Returns empty for a
+  nameless method (consistent with the other natural-language generators).
+- Documented the new function's parsing rules and output format in its header
+  comment.
+- Checked off "Add natural language prompt generation for method parameters" in
+  PRD.md (Section 9 Implementation Tasks).
+
+**Tests/checks run**
+- Added seven tests to the prompt-generator fixture in `tests/test_main.cpp`:
+  `parametersToNaturalLanguageDescribesSingleTypedArgument`,
+  `...ChoosesAnForVowelType`, `...DescribesUntypedArgument`,
+  `...JoinsTwoArguments`, `...JoinsThreeArguments`, `...ReportsNoArguments`, and
+  `...ReturnsEmptyForNamelessMethod`.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.37s).
+
+**What remains (Section 9)**
+- Next unchecked: natural-language generation for return types, inheritance,
+  associations and tech stack diagrams; preserving the raw UML output mode; and
+  wiring the mode into the generator/prompt window.

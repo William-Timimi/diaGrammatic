@@ -269,6 +269,69 @@ QString PromptGenerator::methodToNaturalLanguage(const QString& className, const
     return sentence;
 }
 
+QString PromptGenerator::parametersToNaturalLanguage(const ClassMethod& method) {
+    const QString name = method.name.trimmed();
+    if (name.isEmpty()) {
+        return QString();
+    }
+
+    const QString subject = QString("The %1 method").arg(name);
+
+    // Choose "a" or "an" based on the first letter of the following word.
+    auto article = [](const QString& nextWord) -> QString {
+        if (nextWord.isEmpty()) {
+            return QStringLiteral("a");
+        }
+        const QChar first = nextWord.at(0).toLower();
+        const bool vowel = (first == 'a' || first == 'e' || first == 'i' ||
+                            first == 'o' || first == 'u');
+        return vowel ? QStringLiteral("an") : QStringLiteral("a");
+    };
+
+    // Parse the raw "name: type, name: type" parameter text into phrases.
+    QStringList phrases;
+    const QStringList rawParams = method.parameters.split(',');
+    for (const QString& raw : rawParams) {
+        const QString item = raw.trimmed();
+        if (item.isEmpty()) {
+            continue;
+        }
+        QString paramName = item;
+        QString paramType;
+        const int colon = item.indexOf(':');
+        if (colon >= 0) {
+            paramName = item.left(colon).trimmed();
+            paramType = item.mid(colon + 1).trimmed();
+        }
+        if (paramName.isEmpty()) {
+            continue;
+        }
+        if (paramType.isEmpty()) {
+            phrases += QString("%1 argument named %2")
+                           .arg(article(QStringLiteral("argument")), paramName);
+        } else {
+            phrases += QString("%1 %2 argument named %3")
+                           .arg(article(paramType), paramType, paramName);
+        }
+    }
+
+    if (phrases.isEmpty()) {
+        return QString("%1 takes no arguments.").arg(subject);
+    }
+
+    QString list;
+    if (phrases.size() == 1) {
+        list = phrases.first();
+    } else if (phrases.size() == 2) {
+        list = phrases.at(0) + " and " + phrases.at(1);
+    } else {
+        const QString last = phrases.takeLast();
+        list = phrases.join(", ") + ", and " + last;
+    }
+
+    return QString("%1 takes %2.").arg(subject, list);
+}
+
 QString PromptGenerator::getDiagramTypeName(DiagramType type) {
     switch (type) {
         case DiagramType::ClassDiagram:

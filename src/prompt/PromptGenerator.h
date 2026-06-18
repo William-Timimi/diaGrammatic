@@ -127,6 +127,29 @@ public:
     // Returns an empty string when the method has no name.
     static QString methodToNaturalLanguage(const QString& className, const ClassMethod& method);
 
+    // Natural-language description of a single method's PARAMETERS/arguments
+    // (Section 9 "natural_language" prompt mode). Renders one readable English
+    // sentence about what the method takes, keyed on the method's own name. This
+    // generator describes ONLY the parameter list; the method's visibility and
+    // return type are handled by separate generators.
+    //
+    // The raw `method.parameters` text is parsed as a comma-separated list; each
+    // item is split on the first ':' into "<name>: <type>" (an item with no ':'
+    // is treated as a bare name with no type). Empty/whitespace-only items are
+    // ignored. The indefinite article ("a"/"an") for each argument is chosen from
+    // the first letter of the word that follows it (the type, or "argument" when
+    // untyped): a vowel selects "an", otherwise "a".
+    //
+    // OUTPUT FORMAT (deterministic, one sentence; subject is "The <name> method"):
+    //   - no parameters:        "The bark method takes no arguments."
+    //   - one typed arg:        "The bark method takes a SoundSpace argument named soundSpace."
+    //   - one untyped arg:      "The bark method takes an argument named soundSpace."
+    //   - two args:             "The area method takes an int argument named w and
+    //                            an int argument named h."
+    //   (three or more are joined with ", " and a final ", and ".)
+    // Returns an empty string when the method has no name.
+    static QString parametersToNaturalLanguage(const ClassMethod& method);
+
 private:
     // Implementations of the three presets described above.
     static QString generateOverviewFirst(DiagramCanvas* canvas);
