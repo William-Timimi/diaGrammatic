@@ -6277,3 +6277,34 @@ PATH) — build succeeded, ctest `uml_tests` passed (1/1, 100%, 3.64s).
 workspace to state after selected message" tracking boxes still unchecked — their
 detailed Section 8 feature section is already complete; these are catch-up ticks
 to verify next.
+
+---
+
+## 2026-06-18 — Verify and check off "Allow selecting a chat message" (PRD Phase 7)
+
+**What changed:** Verified that the user can select a chat/timeline entry;
+checked off the lagging tracking box in PRD.md Section 10, Phase 7 ("Allow
+selecting a chat message"). No source changes — the detailed Section 6 criterion
+"User can select a previous chat message" is already complete; the
+implementation-order box just lagged.
+
+**Verification:**
+- API/model: `ChatPanel::setSelectedIndex(int)` (src/widgets/ChatPanel.cpp:220)
+  validates the index (-1 clears; other out-of-range values ignored), no-ops if
+  already selected, moves the blue-wash highlight via `applyEntryHighlight`, and
+  emits `selectionChanged(index)`. `selectedIndex()` returns the current 0-based
+  selection or -1.
+- Input wiring: `ChatPanel::eventFilter` (src/widgets/ChatPanel.cpp:257) selects
+  the entry under a single mouse press (reading the entry's "chatEntryIndex"
+  dynamic property) without consuming the event, so text selection still works.
+- Tests: `TestChatPanel` (tests/test_main.cpp:4537+) asserts default selection is
+  -1, setSelectedIndex emits selectionChanged once on a real change, no-ops on a
+  repeat, clears on -1, ignores out-of-range, and that snapshotAt(selectedIndex())
+  returns the selected entry's snapshot.
+
+**Tests/checks run:** `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0 added to
+PATH) — build succeeded, ctest `uml_tests` passed (1/1, 100%, 3.19s).
+
+**What remains (PRD Phase 7):** only "Revert workspace to state after selected
+message" tracking box still unchecked — its detailed Section 8 feature section is
+already complete; that is the final catch-up tick to verify next.
