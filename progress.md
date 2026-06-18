@@ -1,5 +1,35 @@
 # Progress Log
 
+## 2026-06-18 — Verify style guides default to `style_guide.umlstyle` (Section 2)
+
+**What changed**
+- No code change. This task ticks the next unchecked Section 2 acceptance
+  criterion, "Style guide documents default to `style_guide.umlstyle`." The
+  behavior is already in place and tested:
+  - `DiagramSerializer::defaultFileName(DiagramType::StyleGuide)` returns
+    `style_guide.umlstyle` (`src/serialization/DiagramSerializer.cpp:113`), so a
+    new style guide's suggested name is `style_guide.umlstyle`. It is wired into
+    `MainWindow::saveAsDiagram()`, which pre-fills the Save As dialog from that
+    helper (de-duplicated via `nextAvailableFileName`) when the canvas has no
+    path yet.
+  - Pinned directly by `TestSerializer::defaultFileNameMatchesDiagramType`
+    (`tests/test_main.cpp:496-497`), which `QCOMPARE`s the StyleGuide default
+    against `"style_guide.umlstyle"`.
+- Checked off "Style guide documents default to `style_guide.umlstyle`" in PRD.md
+  (Section 2 Acceptance Criteria).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.50s).
+
+**What remains**
+- The remaining Section 2 acceptance criteria (save dialogs filter for
+  `.umlstyle`, existing loading still works, UML docs still use `.uml`) are all
+  implemented and tested but still have unchecked boxes.
+- Remaining acceptance-criteria boxes across Sections 3–9 and the Section 10 Phase
+  ordering checkboxes.
+
 ## 2026-06-18 — Verify style guides no longer default to `.uml` (Section 2)
 
 **What changed**

@@ -122,7 +122,7 @@ The style guide save/load system should use `.umlstyle` as the default extension
 ## Acceptance Criteria
 
 * [x] Style guide documents no longer default to `.uml`.
-* [ ] Style guide documents default to `style_guide.umlstyle`.
+* [x] Style guide documents default to `style_guide.umlstyle`.
 * [ ] Style guide save dialogs filter for `.umlstyle` files.
 * [ ] Existing style guide loading logic still works or is migrated safely.
 * [ ] UML documents still use `.uml`.
