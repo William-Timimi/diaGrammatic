@@ -15,6 +15,11 @@ bool AiSettings::isValidProvider() const {
         || enabledProvider == AiProvider::Ollama;
 }
 
+bool PromptSettings::isValidMode() const {
+    return mode == PromptMode::NaturalLanguage
+        || mode == PromptMode::RawUml;
+}
+
 QByteArray Settings::toJson() const {
     QJsonObject claude;
     claude["apiToken"] = ai.claudeApiToken;
@@ -32,8 +37,12 @@ QByteArray Settings::toJson() const {
     aiObj["openai"] = openai;
     aiObj["ollama"] = ollama;
 
+    QJsonObject promptObj;
+    promptObj["mode"] = prompt.mode;
+
     QJsonObject root;
     root["ai"] = aiObj;
+    root["prompt"] = promptObj;
 
     return QJsonDocument(root).toJson(QJsonDocument::Indented);
 }
@@ -80,6 +89,15 @@ Settings Settings::fromJson(const QByteArray& json, QString* error) {
     }
     if (ollama.contains("model")) {
         settings.ai.ollamaModel = ollama.value("model").toString();
+    }
+
+    const QJsonObject promptObj = root.value("prompt").toObject();
+    if (promptObj.contains("mode")) {
+        const QString mode = promptObj.value("mode").toString();
+        settings.prompt.mode = mode;
+        if (!settings.prompt.isValidMode()) {
+            settings.prompt.mode = PromptMode::NaturalLanguage;
+        }
     }
 
     return settings;

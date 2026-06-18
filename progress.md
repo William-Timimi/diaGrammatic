@@ -3107,3 +3107,44 @@
   (`natural_language` default + `raw_uml`), then natural-language generation for
   classes / fields / methods / parameters / return types / inheritance /
   associations / tech stack diagrams, preserve raw UML mode, and tests.
+
+## 2026-06-18 — Prompt generation mode setting (Section 9)
+
+**What changed**
+- Added the prompt-generation MODE to the persistent `Settings` model
+  (`src/Settings.h` / `src/Settings.cpp`), Section 9's "Add a prompt generation
+  mode setting" task. New pieces:
+  - A `PromptMode` namespace with the two on-disk string constants
+    `NaturalLanguage = "natural_language"` and `RawUml = "raw_uml"`, mirroring the
+    existing `AiProvider` namespace.
+  - A `PromptSettings` struct with `mode` (defaults to
+    `PromptMode::NaturalLanguage`, matching the PRD default) and an
+    `isValidMode()` helper.
+  - A `Settings::prompt` member alongside `Settings::ai`.
+  - `toJson()` now emits a `"prompt": { "mode": ... }` section; `fromJson()`
+    parses it leniently — a missing `prompt` section or `mode` field falls back to
+    the default, and an unknown/non-string mode falls back to
+    `natural_language` (same pattern as `enabledProvider` -> `none`).
+- The header doc was updated: the SETTINGS JSON FORMAT block now shows the
+  `prompt.mode` field and its valid values / fallback rule.
+- This is ONLY the setting (model/schema + persistence). The actual
+  natural-language generation and the settings-UI control to choose the mode are
+  separate, still-unchecked Section 9 tasks built on this field.
+- Checked off "Add a prompt generation mode setting" in PRD.md (Section 9
+  Implementation Tasks) and the matching Phase 8 line.
+
+**Tests/checks run**
+- Extended `TestSettings` in `tests/test_main.cpp`: `defaultsAreSensible` now
+  asserts `prompt.mode == natural_language`; `roundTripsThroughJson` round-trips
+  a `raw_uml` mode; added `promptModeDefaultsToNaturalLanguageWhenAbsent` (an
+  older `{}` file) and `invalidPromptModeFallsBackToNaturalLanguage`.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.80s).
+
+**What remains (Section 9)**
+- Next unchecked: natural-language prompt generation for classes / fields /
+  methods / parameters / return types / inheritance / associations / tech stack
+  diagrams, preserve raw UML mode, and a settings UI control for the mode, plus
+  tests. The `Settings::prompt.mode` field is now in place for the generator and
+  UI tasks to consume.

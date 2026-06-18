@@ -2029,6 +2029,9 @@ private slots:
         QCOMPARE(s.ai.ollamaBaseUrl, QStringLiteral("http://localhost:11434"));
         QVERIFY(s.ai.ollamaModel.isEmpty());
         QVERIFY(s.ai.isValidProvider());
+        // Section 9: prompt generation defaults to natural language.
+        QCOMPARE(s.prompt.mode, QString(PromptMode::NaturalLanguage));
+        QVERIFY(s.prompt.isValidMode());
     }
 
     void roundTripsThroughJson() {
@@ -2038,6 +2041,7 @@ private slots:
         s.ai.openAiApiToken = "sk-openai-secret";
         s.ai.ollamaBaseUrl = "http://example:1234";
         s.ai.ollamaModel = "llama3";
+        s.prompt.mode = PromptMode::RawUml;
 
         QString error;
         Settings back = Settings::fromJson(s.toJson(), &error);
@@ -2047,6 +2051,23 @@ private slots:
         QCOMPARE(back.ai.openAiApiToken, QStringLiteral("sk-openai-secret"));
         QCOMPARE(back.ai.ollamaBaseUrl, QStringLiteral("http://example:1234"));
         QCOMPARE(back.ai.ollamaModel, QStringLiteral("llama3"));
+        QCOMPARE(back.prompt.mode, QString(PromptMode::RawUml));
+    }
+
+    void promptModeDefaultsToNaturalLanguageWhenAbsent() {
+        QString error;
+        // An older settings file with no "prompt" section parses to the default.
+        Settings s = Settings::fromJson("{}", &error);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        QCOMPARE(s.prompt.mode, QString(PromptMode::NaturalLanguage));
+    }
+
+    void invalidPromptModeFallsBackToNaturalLanguage() {
+        QString error;
+        Settings s = Settings::fromJson(
+            R"({"prompt":{"mode":"emoji"}})", &error);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        QCOMPARE(s.prompt.mode, QString(PromptMode::NaturalLanguage));
     }
 
     void emptyObjectParsesToDefaults() {

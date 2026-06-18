@@ -31,6 +31,9 @@
  *         "baseUrl": "http://localhost:11434",
  *         "model": ""
  *       }
+ *     },
+ *     "prompt": {
+ *       "mode": "natural_language"          // one of: natural_language | raw_uml
  *     }
  *   }
  *
@@ -41,6 +44,8 @@
  *     and partially-written files are upgraded in memory.
  *   - "enabledProvider" must be one of the four valid values; any other value
  *     (or a non-string) falls back to "none".
+ *   - "prompt.mode" must be one of the two valid values; any other value (or a
+ *     non-string) falls back to "natural_language" (the default).
  *   - A document whose root is not a JSON object is treated as a parse failure:
  *     fromJson() returns default settings and sets `error` (so callers can
  *     distinguish "corrupt" from "absent" and recover gracefully later).
@@ -57,6 +62,15 @@ namespace AiProvider {
     inline constexpr const char* Claude = "claude";
     inline constexpr const char* OpenAi = "openai";
     inline constexpr const char* Ollama = "ollama";
+}
+
+// Valid values for PromptSettings::mode, also used as the on-disk strings.
+// Controls how UML diagrams are turned into LLM prompts (Section 9):
+//   - NaturalLanguage: generate readable natural-language descriptions (default).
+//   - RawUml: emit the raw UML/structured output (the current behavior).
+namespace PromptMode {
+    inline constexpr const char* NaturalLanguage = "natural_language";
+    inline constexpr const char* RawUml          = "raw_uml";
 }
 
 // The "ai" settings section.
@@ -78,10 +92,23 @@ struct AiSettings {
     bool isValidProvider() const;
 };
 
+// The "prompt" settings section: how UML is turned into prompts (Section 9).
+struct PromptSettings {
+    // The prompt generation mode. One of the PromptMode strings; defaults to
+    // "natural_language". When "raw_uml", the app emits the raw UML output.
+    QString mode = PromptMode::NaturalLanguage;
+
+    // True if `mode` is one of the valid PromptMode strings.
+    bool isValidMode() const;
+};
+
 class Settings {
 public:
     // The AI configuration section.
     AiSettings ai;
+
+    // The prompt-generation configuration section.
+    PromptSettings prompt;
 
     // Serialize to a pretty-printed JSON document matching the format above.
     QByteArray toJson() const;
