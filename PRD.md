@@ -73,7 +73,7 @@ The user should only see a save dialog when:
 
 ## Acceptance Criteria
 
-* [ ] New class diagrams suggest `class_diagram.uml` by default.
+* [x] New class diagrams suggest `class_diagram.uml` by default.
 * [ ] New sequence diagrams suggest `sequence_diagram.uml` by default.
 * [ ] New use case diagrams suggest `use_case_diagram.uml` by default.
 * [ ] New activity diagrams suggest `activity_diagram.uml` by default.

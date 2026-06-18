@@ -1,5 +1,34 @@
 # Progress Log
 
+## 2026-06-18 — Verify class-diagram default filename acceptance criterion (Section 1)
+
+**What changed**
+- No code change. This task ticks the first unchecked Section 1 acceptance
+  criterion, "New class diagrams suggest `class_diagram.uml` by default." The
+  behavior is fully in place: `DiagramSerializer::defaultFileName(DiagramType::ClassDiagram)`
+  returns `class_diagram.uml` (`src/serialization/DiagramSerializer.cpp:107`), and
+  `MainWindow::saveAsDiagram()` (`src/MainWindow.cpp:714-716`) pre-fills the Save As
+  dialog from that helper (de-duplicated via `nextAvailableFileName`) when the
+  canvas has no path yet. The mapping is pinned by
+  `TestSerializer::defaultFileNameMatchesDiagramType`
+  (`tests/test_main.cpp:484-485`, `QCOMPARE`s the ClassDiagram default against
+  `"class_diagram.uml"`).
+- Checked off "New class diagrams suggest `class_diagram.uml` by default" in
+  PRD.md (Section 1 Acceptance Criteria).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.13s).
+
+**What remains**
+- The remaining Section 1 acceptance-criteria boxes (sequence/use-case/activity/
+  state/component/tech-stack default filenames, numbering, save-dialog skipping)
+  are still unchecked though most are implemented and tested; the deployment
+  diagram criterion depends on a `DiagramType` that doesn't exist yet.
+- Remaining acceptance-criteria boxes across Sections 3–9 and the Section 10
+  Phase ordering checkboxes.
+
 ## 2026-06-18 — Prompt-mode selector in the Settings dialog (Section 9)
 
 **What changed**
