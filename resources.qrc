@@ -1,0 +1,33 @@
+<!DOCTYPE RCC>
+<!--
+  Compiled-in application resources (Qt AUTORCC). Toolbar tool-mode icons.
+
+  Sources:
+    select.svg -> assets/lucide/icons/mouse-pointer-2.svg  (Lucide, ISC)
+    pan.svg    -> assets/lucide/icons/grab.svg             (Lucide, ISC)
+    link.svg   -> assets/custom/link-nodes.svg             (custom, this repo)
+
+  All icons are 24x24 stroke icons using stroke="currentColor"; render them
+  through SvgIconLoader so currentColor resolves to the desired colour.
+
+  The /icons/components/* glyphs back the left Component palette tiles
+  (ComponentIconGenerator), each rendered in that component's signature colour.
+-->
+<RCC>
+  <qresource prefix="/icons">
+    <file alias="select.svg">assets/lucide/icons/mouse-pointer-2.svg</file>
+    <file alias="pan.svg">assets/lucide/icons/grab.svg</file>
+    <file alias="link.svg">assets/custom/link-nodes.svg</file>
+  </qresource>
+  <qresource prefix="/icons/components">
+    <file alias="class.svg">assets/lucide/icons/table-properties.svg</file>
+    <file alias="interface.svg">assets/lucide/icons/plug.svg</file>
+    <file alias="actor.svg">assets/lucide/icons/user.svg</file>
+    <file alias="usecase.svg">assets/lucide/icons/target.svg</file>
+    <file alias="state.svg">assets/lucide/icons/circle-dot.svg</file>
+    <file alias="activity.svg">assets/lucide/icons/activity.svg</file>
+    <file alias="sequence.svg">assets/lucide/icons/rectangle-horizontal.svg</file>
+    <file alias="component.svg">assets/lucide/icons/puzzle.svg</file>
+    <file alias="group.svg">assets/lucide/icons/folder.svg</file>
+  </qresource>
+</RCC>

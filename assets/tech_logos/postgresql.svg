@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="PostgreSQL">
+  <rect x="2" y="2" width="60" height="60" rx="12" ry="12" fill="#4338CA"/>
+  <text x="32" y="32" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="600" text-anchor="middle" dominant-baseline="central">Pos</text>
+</svg>

@@ -1,0 +1,192 @@
+#include "PromptGenerator.h"
+#include "../DiagramCanvas.h"
+#include "../components/DiagramComponent.h"
+#include "../components/ClassComponent.h"
+#include "../connections/Connection.h"
+
+QString PromptGenerator::generate(DiagramCanvas* canvas, PromptPreset preset) {
+    switch (preset) {
+        case PromptPreset::OverviewFirst:
+            return generateOverviewFirst(canvas);
+        case PromptPreset::NamesFirst:
+            return generateNamesFirst(canvas);
+        case PromptPreset::Grouped:
+            return generateGrouped(canvas);
+        default:
+            return generateOverviewFirst(canvas);
+    }
+}
+
+QString PromptGenerator::generateOverviewFirst(DiagramCanvas* canvas) {
+    QString prompt;
+    prompt += "# " + getDiagramTypeName(canvas->diagramType()) + "\n\n";
+
+    // Overview section
+    prompt += "## Overview\n\n";
+    prompt += "This diagram contains the following components:\n\n";
+
+    for (DiagramComponent* comp : canvas->components()) {
+        prompt += QString("- **%1**").arg(comp->name());
+        if (!comp->comment().isEmpty()) {
+            prompt += QString(": %1").arg(comp->comment());
+        }
+        prompt += "\n";
+    }
+
+    prompt += "\n## Relationships\n\n";
+    for (Connection* conn : canvas->connections()) {
+        prompt += QString("- %1 -> %2").arg(conn->from()->name(), conn->to()->name());
+        if (!conn->label().isEmpty()) {
+            prompt += QString(" (%1)").arg(conn->label());
+        }
+        prompt += "\n";
+    }
+
+    // Detailed section
+    prompt += "\n## Detailed Specifications\n\n";
+
+    for (DiagramComponent* comp : canvas->components()) {
+        prompt += QString("### %1\n\n").arg(comp->name());
+
+        if (!comp->comment().isEmpty()) {
+            prompt += QString("**Description**: %1\n\n").arg(comp->comment());
+        }
+
+        // If it's a class, add field and method details
+        ClassComponent* classComp = dynamic_cast<ClassComponent*>(comp);
+        if (classComp) {
+            if (!classComp->fields().isEmpty()) {
+                prompt += "**Fields**:\n";
+                for (const ClassField& field : classComp->fields()) {
+                    prompt += QString("- %1\n").arg(field.toString());
+                }
+                prompt += "\n";
+            }
+
+            if (!classComp->methods().isEmpty()) {
+                prompt += "**Methods**:\n";
+                for (const ClassMethod& method : classComp->methods()) {
+                    prompt += QString("- %1\n").arg(method.toString());
+                }
+                prompt += "\n";
+            }
+        } else {
+            // Generic component text
+            prompt += "```\n" + comp->toText() + "\n```\n\n";
+        }
+    }
+
+    return prompt;
+}
+
+QString PromptGenerator::generateNamesFirst(DiagramCanvas* canvas) {
+    QString prompt;
+    prompt += "# " + getDiagramTypeName(canvas->diagramType()) + "\n\n";
+
+    // List all component names
+    prompt += "## Components\n\n";
+    for (DiagramComponent* comp : canvas->components()) {
+        prompt += QString("- %1\n").arg(comp->name());
+    }
+
+    prompt += "\n## Full Details\n\n";
+
+    for (Connection* conn : canvas->connections()) {
+        prompt += QString("- %1 -> %2\n").arg(conn->from()->name(), conn->to()->name());
+    }
+
+    prompt += "\n";
+
+    for (DiagramComponent* comp : canvas->components()) {
+        prompt += QString("### %1\n\n").arg(comp->name());
+        prompt += "```\n" + comp->toText() + "\n```\n\n";
+    }
+
+    return prompt;
+}
+
+QString PromptGenerator::generateGrouped(DiagramCanvas* canvas) {
+    QString prompt;
+    prompt += "# " + getDiagramTypeName(canvas->diagramType()) + "\n\n";
+
+    for (DiagramComponent* comp : canvas->components()) {
+        prompt += QString("## %1\n\n").arg(comp->name());
+
+        if (!comp->comment().isEmpty()) {
+            prompt += QString("**Description**: %1\n\n").arg(comp->comment());
+        }
+
+        ClassComponent* classComp = dynamic_cast<ClassComponent*>(comp);
+        if (classComp) {
+            if (!classComp->fields().isEmpty()) {
+                prompt += "**Fields**:\n";
+                for (const ClassField& field : classComp->fields()) {
+                    prompt += QString("- %1\n").arg(field.toString());
+                }
+                prompt += "\n";
+            }
+
+            if (!classComp->methods().isEmpty()) {
+                prompt += "**Methods**:\n";
+                for (const ClassMethod& method : classComp->methods()) {
+                    prompt += QString("- %1\n").arg(method.toString());
+                }
+                prompt += "\n";
+            }
+        } else {
+            prompt += "```\n" + comp->toText() + "\n```\n\n";
+        }
+
+        // Related connections
+        QStringList outgoing, incoming;
+        for (Connection* conn : canvas->connections()) {
+            if (conn->from() == comp) {
+                outgoing.append(QString("%1 -> %2").arg(comp->name(), conn->to()->name()));
+            }
+            if (conn->to() == comp) {
+                incoming.append(QString("%1 -> %2").arg(conn->from()->name(), comp->name()));
+            }
+        }
+
+        if (!outgoing.isEmpty()) {
+            prompt += "**Outgoing relationships**:\n";
+            for (const QString& rel : outgoing) {
+                prompt += QString("- %1\n").arg(rel);
+            }
+            prompt += "\n";
+        }
+
+        if (!incoming.isEmpty()) {
+            prompt += "**Incoming relationships**:\n";
+            for (const QString& rel : incoming) {
+                prompt += QString("- %1\n").arg(rel);
+            }
+            prompt += "\n";
+        }
+    }
+
+    return prompt;
+}
+
+QString PromptGenerator::getDiagramTypeName(DiagramType type) {
+    switch (type) {
+        case DiagramType::ClassDiagram:
+            return "Class Diagram";
+        case DiagramType::UseCaseDiagram:
+            return "Use Case Diagram";
+        case DiagramType::SequenceDiagram:
+            return "Sequence Diagram";
+        case DiagramType::ActivityDiagram:
+            return "Activity Diagram";
+        case DiagramType::StateDiagram:
+            return "State Diagram";
+        case DiagramType::ComponentDiagram:
+            return "Component Diagram";
+        case DiagramType::StyleGuide:
+            return "Style Guide";
+        case DiagramType::TechStackDiagram:
+            return "Tech Stack Diagram";
+        default:
+            return "UML Diagram";
+    }
+}

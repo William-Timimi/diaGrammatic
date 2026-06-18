@@ -1,0 +1,72 @@
+# Build output
+/build/
+/build_app/
+build*/
+out/
+cmake-build-*/
+
+# CMake
+CMakeCache.txt
+CMakeFiles/
+CMakeUserPresets.json
+cmake_install.cmake
+install_manifest.txt
+*.cmake.stamp
+
+# Qt
+*.moc
+moc_*.cpp
+moc_*.h
+qrc_*.cpp
+ui_*.h
+*.qmlc
+*.jsc
+Makefile.Debug
+Makefile.Release
+.qmake.stash
+.qmake.cache
+
+# Qt deployment artifacts (windeployqt)
+/*.dll
+/platforms/
+/styles/
+/imageformats/
+/iconengines/
+/translations/
+
+# Compiled objects / libraries / executables
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dylib
+*.dll
+*.exe
+*.exp
+*.pdb
+*.ilk
+
+# Editors / IDEs
+.vscode/
+.idea/
+*.user
+*.swp
+*~
+
+# OS cruft
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Claude tooling runtime
+/.claude-runner/
+
+# Lucide icon library — fetched on demand by scripts/fetch_icons.cmake
+# (not checked in; ~4 MB / ~2,000 SVGs). See assets/README.md.
+/assets/lucide/
+# Stamp file the fetch script touches once the download succeeds; the
+# Makefile uses its presence to decide whether to (re)run the script.
+/.lucide.stamp
+# Scratch dir the fetch script downloads/extracts into (removed on success).
+/.lucide-tmp/

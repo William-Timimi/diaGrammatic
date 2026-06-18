@@ -1,0 +1,79 @@
+#pragma once
+
+#include <QString>
+#include "../DiagramType.h"
+
+class DiagramCanvas;
+
+/**
+ * PromptGenerator
+ *
+ * Stateless utility (single static entry point) that converts a DiagramCanvas
+ * into a human/LLM-readable Markdown description of the diagram. The result is
+ * the "prompt" text shown by PromptWindow and intended to be fed to an LLM so
+ * it can reason about, or generate code from, the diagram.
+ *
+ * Role in architecture: read-only consumer of the model. It walks the canvas's
+ * components() and connections() and renders them as Markdown. It pulls plain
+ * text from components via DiagramComponent::name()/comment()/toText(), and for
+ * ClassComponent specifically it also enumerates fields()/methods() using their
+ * ClassField::toString()/ClassMethod::toString(). It owns nothing and modifies
+ * nothing.
+ *
+ * The PromptPreset selects the document structure (see enum below). The
+ * diagram type only affects the top-level "# <Type> Diagram" heading
+ * (getDiagramTypeName); it does NOT change which fields are included.
+ */
+
+// Selects the layout of the generated Markdown prompt. (Comments describe the
+// effective behavior implemented in the .cpp.)
+enum class PromptPreset {
+    OverviewFirst,    // Overview list + relationships, then detailed per-component specs.
+    NamesFirst,       // Bare name list, then connections, then per-component code blocks.
+    Grouped           // One section per component bundling its details + its relationships.
+};
+
+class PromptGenerator {
+public:
+    // Produce the full Markdown prompt for `canvas` using the given `preset`.
+    // Pure function: no side effects, returns the prompt string. Dispatches to
+    // the matching private generator (defaults to OverviewFirst).
+    //
+    // Common to all presets: the document opens with "# <Diagram Type Name>".
+    // Component bodies: ClassComponent renders **Fields**/**Methods** bullet
+    // lists (from field/method toString()); every other component type is
+    // rendered as its toText() inside a fenced ``` code block. A component's
+    // comment() (if non-empty) is shown as its description.
+    //
+    // Per-preset OUTPUT FORMAT:
+    //
+    //  OverviewFirst:
+    //    ## Overview         - bulleted "- **name**: comment" for each component
+    //    ## Relationships    - "- from -> to (label)" for each connection
+    //    ## Detailed Specifications
+    //                        - "### name" + Description + Fields/Methods (class)
+    //                          or toText() code block (non-class).
+    //
+    //  NamesFirst:
+    //    ## Components        - bare "- name" list
+    //    ## Full Details      - "- from -> to" per connection (no labels), then
+    //                           "### name" + toText() code block for every
+    //                           component (no special class field/method list).
+    //
+    //  Grouped:
+    //    For each component: "## name" + Description + Fields/Methods (class) or
+    //    toText() code block, followed by **Outgoing relationships** and
+    //    **Incoming relationships** bullet lists derived from connections whose
+    //    from()/to() is this component (each rendered "from -> to").
+    static QString generate(DiagramCanvas* canvas, PromptPreset preset);
+
+private:
+    // Implementations of the three presets described above.
+    static QString generateOverviewFirst(DiagramCanvas* canvas);
+    static QString generateNamesFirst(DiagramCanvas* canvas);
+    static QString generateGrouped(DiagramCanvas* canvas);
+
+    // Map a DiagramType to its display name used in the top "# ..." heading
+    // (e.g. "Class Diagram"); falls back to "UML Diagram".
+    static QString getDiagramTypeName(DiagramType type);
+};

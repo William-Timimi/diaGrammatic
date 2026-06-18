@@ -1,0 +1,2332 @@
+# Progress Log
+
+## 2026-06-18 — Document-type-based default UML filenames (Phase 1)
+
+**What changed**
+- Added `DiagramSerializer::defaultFileName(DiagramType)` (declared in
+  `src/serialization/DiagramSerializer.h`, implemented in the `.cpp`). It maps
+  each diagram type to a snake_case default filename, e.g. `ClassDiagram` ->
+  `class_diagram.uml`, `UseCaseDiagram` -> `use_case_diagram.uml`, ...,
+  `ComponentDiagram` -> `component_diagram.uml`. `StyleGuide` maps to
+  `style_guide.umlstyle` (forward-consistent with Section 2; the actual style
+  guide save/load wiring is a later task). Unknown types fall back to
+  `diagram.uml`.
+- `MainWindow::saveAsDiagram()` now pre-fills the Save As dialog with this
+  type-based name (joined to the designs folder) instead of `untitled.uml`.
+- Updated the header doc comment for the new helper.
+
+**Tests/checks run**
+- Added `TestSerializer::defaultFileNameMatchesDiagramType` in
+  `tests/test_main.cpp` asserting the mapping for all current diagram types.
+- Built and ran the full suite via `mingw32-make test` (MinGW kit on PATH):
+  build succeeded, `1/1 Test #1: uml_tests ... Passed`, 100% passed.
+
+**What remains (Phase 1)**
+- Numbered filename suggestions when the default name already exists in the
+  folder (next task: "Add a helper that finds the next available filename").
+- Make normal Save skip the dialog for already-saved files (already partly true:
+  `saveDiagram()` saves directly when a path exists; verify graceful handling of
+  inaccessible/deleted paths).
+- Change the style guide save/load to actually use the `.umlstyle` extension and
+  file filter.
+- Remaining PRD sections 2–9 (settings, tech stack diagrams, AI interface, chat
+  window, structured responses, snapshots, natural-language prompts).
+
+## 2026-06-18 — Next-available-filename helper (Phase 1)
+
+**What changed**
+- Added `DiagramSerializer::nextAvailableFileName(dirPath, desiredName)`
+  (declared in `src/serialization/DiagramSerializer.h`, implemented in the
+  `.cpp`). Returns `desiredName` unchanged when it is free (or when `dirPath`
+  doesn't exist); otherwise inserts a number before the last extension,
+  starting at `1` and incrementing past taken numbers:
+  `class_diagram.uml` -> `class_diagram1.uml` -> `class_diagram2.uml` ...
+  Multi-part style extensions work too: `style_guide.umlstyle` ->
+  `style_guide1.umlstyle`. Uses `QFileInfo::completeBaseName()`/`suffix()`.
+- Wired it into `MainWindow::saveAsDiagram()` so the Save As dialog pre-fills a
+  de-duplicated default name instead of one that could overwrite an existing
+  file.
+- Documented the new helper in the header.
+
+**Tests/checks run**
+- Added `TestSerializer::nextAvailableFileNameNumbersDuplicates` in
+  `tests/test_main.cpp` (uses `QTemporaryDir`): asserts the unchanged-when-free
+  case, numbering starting at 1, skipping taken numbers, and the multi-part
+  extension case.
+- Built and ran the full suite via `mingw32-make test` (MinGW + Qt 6.11.1 on
+  PATH): build succeeded, `1/1 Test #1: uml_tests ... Passed`, 100% passed.
+
+**What remains (Phase 1)**
+- Make normal Save skip the dialog for already-saved files / handle
+  inaccessible/deleted paths gracefully (`saveDiagram()` already saves directly
+  when a path exists; the explicit "skip dialog"/"Save As always opens" tasks
+  and graceful-error handling are still unchecked).
+- Change the style guide save/load to actually use the `.umlstyle` extension and
+  file filter (Section 2).
+- Remaining PRD sections 2–9.
+
+## 2026-06-18 — Normal Save skips the dialog for already-saved files (Phase 1)
+
+**What changed**
+- `MainWindow::saveDiagram()` already saved directly to an existing path without
+  opening a dialog; this change completes the PRD rule by also handling the
+  "existing path is invalid or inaccessible" case gracefully. When the canvas has
+  a `filePath` but that path's parent folder no longer exists (deleted/moved),
+  `saveDiagram()` now delegates to `saveAsDiagram()` (which opens the Save As
+  dialog) instead of dead-ending on a "Failed to save" warning. The dialog is
+  thus skipped only when the path is genuinely usable.
+- Updated the `saveDiagram()` header doc in `src/MainWindow.h` to describe the new
+  fallback behavior.
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1;
+  added the MinGW `bin` dir to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed.
+- This is a GUI-dialog interaction (QFileDialog), so behavior is verified by
+  inspection rather than an automated test: empty path -> Save As; existing path
+  with a missing folder -> Save As; existing usable path -> direct save.
+
+**What remains (Phase 1)**
+- "Save As always opens a dialog" (already true in `saveAsDiagram()`, but the task
+  is still unchecked) and adding explicit tests/verification notes for save
+  behavior.
+- Change the style guide save/load to actually use the `.umlstyle` extension and
+  file filter (Section 2).
+- Remaining PRD sections 2–9.
+
+## 2026-06-18 — Save As always opens the dialog (Phase 1, Section 1)
+
+**What changed**
+- `MainWindow::saveAsDiagram()` already opened a `QFileDialog::getSaveFileName`
+  unconditionally, so the "Save As always opens a dialog" rule was already
+  satisfied. This change improves its pre-fill behavior so the always-on dialog
+  is more useful: when the canvas already has a `filePath`, the Save As dialog now
+  pre-fills with that existing location/name (so re-saving elsewhere keeps the
+  current name by default). Only when there is no path yet does it fall back to the
+  designs folder with a de-duplicated, type-based default name.
+- Updated the `saveAsDiagram()` header doc in `src/MainWindow.h` to state it always
+  shows the dialog and describe the new pre-fill logic.
+- Checked off "Update Save As so it always opens the save dialog" in PRD.md
+  (Section 1 Implementation Tasks).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed.
+- This is a `QFileDialog` GUI interaction, so verified by inspection: Save As is
+  reached unconditionally from the menu action and always calls
+  `getSaveFileName`; existing-path canvases pre-fill with their path, new canvases
+  pre-fill with a de-duplicated designs-folder default.
+
+**What remains (Phase 1)**
+- "Make normal Save skip the dialog for existing saved files" task box is still
+  unchecked (behavior is already implemented in `saveDiagram()`; left for its own
+  task). Add explicit save-behavior tests/verification notes.
+- Change the style guide save/load to actually use the `.umlstyle` extension and
+  file filter (Section 2).
+- Remaining PRD sections 2–9.
+
+## 2026-06-18 — Save-behavior tests (Phase 1, Section 1)
+
+**What changed**
+- Added `TestSerializer::savingToExistingPathOverwritesAndClearsModified` in
+  `tests/test_main.cpp`. It covers the serializer-level behavior that backs
+  Section 1's save rules (the MainWindow GUI dialog flow itself remains
+  verified-by-inspection, as noted in earlier entries):
+  - A first `DiagramSerializer::save()` to a path creates the file and clears the
+    canvas modified flag.
+  - A re-save directly to the SAME path (the no-dialog path used by
+    `MainWindow::saveDiagram()` when a `filePath` already exists) overwrites the
+    previous content (verified by reloading and checking the renamed component)
+    and clears the modified flag again.
+  - Saving to an inaccessible path (nonexistent parent folder) returns `false`
+    and leaves the modified flag set — the graceful-failure signal that lets
+    `saveDiagram()` fall back to `saveAsDiagram()`.
+- Checked off "Add tests or manual verification notes for the save behavior" in
+  PRD.md (Section 1 Implementation Tasks). This completes all of Section 1's
+  Implementation Tasks.
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1
+  on PATH): build succeeded, `1/1 Test #1: uml_tests ... Passed`, 100% passed
+  (3.52s).
+
+**What remains**
+- Section 1 Acceptance-Criteria checkboxes (e.g. deployment/tech-stack default
+  filenames) depend on diagram types that don't exist in the `DiagramType` enum
+  yet; they will be satisfied as those types are added in later sections.
+- Change the style guide save/load to actually use the `.umlstyle` extension and
+  file filter (Section 2 is the next PRD section with unchecked tasks).
+- Remaining PRD sections 2–9 (settings, tech stack diagrams, AI interface, chat
+  window, structured responses, snapshots, natural-language prompts).
+
+## 2026-06-18 — Style guide file filter uses .umlstyle (Phase 1, Section 2)
+
+**What changed**
+- `MainWindow::saveAsDiagram()` now chooses the Save dialog's file filter from the
+  canvas's diagram type: `DiagramType::StyleGuide` uses
+  `"Style Guide (*.umlstyle);;All Files (*)"`, every other diagram keeps
+  `"UML Diagram (*.uml);;All Files (*)"`. The suggested default name was already
+  `style_guide.umlstyle` (via `DiagramSerializer::defaultFileName`), so style
+  guides now both default to and filter for `.umlstyle`, while normal UML
+  documents are unaffected.
+- `MainWindow::openDiagram()` now offers a combined filter
+  (`*.uml *.umlstyle`) plus per-type entries so saved `.umlstyle` style guides can
+  be reopened. The diagram type is still detected from file contents via
+  `DiagramSerializer::diagramTypeOf`, so the extension is only a UI filter.
+- Updated the `openDiagram()`/`saveAsDiagram()` header docs in `src/MainWindow.h`
+  to describe the new type-aware filters.
+- Checked off "Change the style guide file filter to use `.umlstyle`" in PRD.md
+  (Section 2 Implementation Tasks).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1
+  on PATH): build succeeded, `1/1 Test #1: uml_tests ... Passed`, 100% passed
+  (3.24s).
+- The filter strings are `QFileDialog` GUI interactions, so verified by
+  inspection: a StyleGuide canvas opens the Save dialog with the `.umlstyle`
+  filter; all other diagram types keep the `.uml` filter; the open dialog lists
+  both extensions.
+
+**What remains (Section 2)**
+- "Find the current style guide save/load logic" and "Change the style guide
+  default filename to `style_guide.umlstyle`" task boxes are still unchecked,
+  though both are effectively satisfied (logic lives in `MainWindow`'s save/open
+  flow; the default name already comes from `defaultFileName`). "Ensure normal UML
+  documents are unaffected" and Section 2 tests/verification notes are the
+  remaining unchecked items.
+- Remaining PRD sections 3–9.
+
+## 2026-06-18 — Located the style guide save/load logic (Phase 1, Section 2)
+
+**What changed**
+- No code change. This task is investigative: "Find the current style guide
+  save/load logic". Located and recorded the relevant call sites so the remaining
+  Section 2 tasks have a precise map:
+  - **Save (with dialog):** `MainWindow::saveAsDiagram()` (`src/MainWindow.cpp:621`).
+    It dispatches on `canvas->diagramType()`: the suggested default name comes from
+    `DiagramSerializer::defaultFileName(canvas->diagramType())`, which already
+    returns `style_guide.umlstyle` for `DiagramType::StyleGuide`
+    (`src/serialization/DiagramSerializer.cpp:112`); the dialog filter is
+    `"Style Guide (*.umlstyle);;All Files (*)"` for style guides and
+    `"UML Diagram (*.uml);;All Files (*)"` for everything else
+    (`src/MainWindow.cpp:643-645`).
+  - **Save (no dialog):** `MainWindow::saveDiagram()` (`src/MainWindow.cpp:593`)
+    saves directly to `canvas->filePath()` when set, else delegates to
+    `saveAsDiagram()`; also delegates when the existing folder is gone.
+  - **Open/load:** `MainWindow::openDiagram()` (`src/MainWindow.cpp:564-574`) offers
+    a combined `*.uml *.umlstyle` filter plus per-type entries; the diagram type is
+    detected from file contents via `DiagramSerializer::diagramTypeOf`, and a
+    `StyleGuideCanvas` is constructed when the type is `StyleGuide`
+    (`src/MainWindow.cpp:421-422`).
+  - **Persistence:** `DiagramSerializer::save()`/`load()`
+    (`src/serialization/DiagramSerializer.cpp`) use the same two-section
+    PlantUML + `---STYLE---` + YAML format for all diagram types, including style
+    guides; the type is stored in the `diagram_type:` YAML line and read back by
+    `diagramTypeOf()`. The extension is purely a UI filter, not enforced by the
+    serializer.
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1
+  on PATH): build succeeded, `1/1 Test #1: uml_tests ... Passed`, 100% passed
+  (3.19s). No commit (this directory is not a git repository).
+
+**What remains (Section 2)**
+- "Change the style guide default filename to `style_guide.umlstyle`" is still
+  unchecked, though it is effectively satisfied: `defaultFileName(StyleGuide)`
+  already returns `style_guide.umlstyle` and is wired into `saveAsDiagram()`, and
+  `TestSerializer::defaultFileNameMatchesDiagramType` asserts the mapping.
+- "Ensure normal UML documents are unaffected" and remaining Section 2
+  tests/verification notes (largely covered by existing serializer/style-guide
+  tests).
+- Remaining PRD sections 3–9.
+
+## 2026-06-18 — Style guide default filename is `style_guide.umlstyle` (Phase 1, Section 2)
+
+**What changed**
+- No code change required: `DiagramSerializer::defaultFileName(DiagramType::StyleGuide)`
+  (`src/serialization/DiagramSerializer.cpp:112`) already returns
+  `style_guide.umlstyle`, and `MainWindow::saveAsDiagram()` pre-fills the Save As
+  dialog from that helper. Verified the mapping is correct and exercised by a test
+  (`TestSerializer::defaultFileNameMatchesDiagramType`, `tests/test_main.cpp:434-435`,
+  which `QCOMPARE`s the StyleGuide default against `"style_guide.umlstyle"`).
+- Checked off "Change the style guide default filename to `style_guide.umlstyle`"
+  in PRD.md (Section 2 Implementation Tasks).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1
+  on PATH): build succeeded, `1/1 Test #1: uml_tests ... Passed`, 100% passed
+  (3.99s).
+
+**What remains (Section 2)**
+- "Ensure normal UML documents are unaffected" and Section 2 tests/verification
+  notes are the remaining unchecked Implementation Tasks (both effectively
+  satisfied: normal UML keeps the `.uml` default/filter, covered by existing
+  serializer tests).
+- Remaining PRD sections 3–9 (tech stack diagrams, settings, AI interface, chat
+  window, structured responses, snapshots, natural-language prompts).
+
+## 2026-06-18 — Normal UML documents unaffected by .umlstyle change (Phase 1, Section 2)
+
+**What changed**
+- Added `TestSerializer::normalUmlDocumentsKeepUmlExtension` in
+  `tests/test_main.cpp` to pin Section 2's "ensure normal UML documents are
+  unaffected" rule: it asserts every UML diagram type
+  (`ClassDiagram`, `UseCaseDiagram`, `SequenceDiagram`, `ActivityDiagram`,
+  `StateDiagram`, `ComponentDiagram`) still defaults to a `.uml` filename and
+  never to `.umlstyle`, while only `StyleGuide` adopts `.umlstyle`. The `.umlstyle`
+  change was scoped to the default-name helper + the Save/Open dialog filters; the
+  serializer format is shared across all types, so the default filenames are the
+  observable surface that the change touched.
+- No production-code change was needed — `defaultFileName` already returns `.uml`
+  for UML types and `.umlstyle` only for `StyleGuide`, and `saveAsDiagram()` picks
+  the `.uml` filter for every non-StyleGuide type. The new test guards against a
+  regression that would leak `.umlstyle` onto UML documents.
+- Checked off "Ensure normal UML documents are unaffected" in PRD.md (Section 2
+  Implementation Tasks).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.15s).
+
+**What remains (Section 2)**
+- "Add tests or manual verification notes" is the last unchecked Section 2
+  Implementation Task (now largely satisfied by this test plus the existing
+  default-name/serializer tests; left for its own task).
+- Remaining PRD sections 3–9 (tech stack diagrams, settings, AI interface, chat
+  window, structured responses, snapshots, natural-language prompts).
+
+## 2026-06-18 — Section 2 tests/verification: .umlstyle round-trip (Phase 1, Section 2)
+
+**What changed**
+- Added `TestSerializer::styleGuideSavedWithUmlstyleExtensionRoundTrips` in
+  `tests/test_main.cpp`. The existing `TestStyleGuide::styleGuideSurvivesSaveReopen`
+  test only exercised a `.uml` path; this new test pins Section 2's user-facing
+  change end-to-end at the serializer level: a `StyleGuideCanvas` saved to a file
+  named `style_guide.umlstyle` must (a) be written, (b) be detected as
+  `DiagramType::StyleGuide` by `DiagramSerializer::diagramTypeOf` (which keys off
+  the in-file `diagram_type:`, not the extension), and (c) reload its components
+  (a `ColorSwatchComponent` with its name and colour intact). This guards the
+  acceptance criteria "style guide documents default to `style_guide.umlstyle`"
+  and "existing style guide loading logic still works or is migrated safely" — the
+  new extension is purely a container the serializer accepts.
+- No production-code change was needed; the serializer was already
+  extension-agnostic. This completes all of Section 2's Implementation Tasks.
+- Checked off "Add tests or manual verification notes" in PRD.md (Section 2).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1
+  on PATH): build succeeded, `1/1 Test #1: uml_tests ... Passed`, 100% passed
+  (3.21s).
+
+**What remains**
+- Section 2's Implementation Tasks are all checked. Section 2 Acceptance-Criteria
+  boxes that mention the tech stack diagram document type still depend on later
+  sections.
+- Remaining PRD sections 3–9 (tech stack diagrams, settings, AI interface, chat
+  window, structured responses, snapshots, natural-language prompts).
+
+## 2026-06-18 — Tech stack diagram document type (Section 3)
+
+**What changed**
+- Added a new `DiagramType::TechStackDiagram` enumerator in `src/DiagramType.h`,
+  appended after `StyleGuide` (the enum is persisted as a raw int, so it must go
+  last). Documented it as a non-UML board of technology logos with no
+  connections/edges.
+- Wired its default filename into `DiagramSerializer::defaultFileName`
+  (`src/serialization/DiagramSerializer.cpp`): `TechStackDiagram` ->
+  `tech_stack_diagram.uml`, matching the PRD's suggested filename table. Updated
+  the helper's header doc in `src/serialization/DiagramSerializer.h`.
+- Added the new `case` to the two `DiagramType` switches in
+  `src/widgets/ComponentPalette.cpp` (component palette + connection palette):
+  both intentionally add nothing, since the tech stack board has no generic UML
+  components, no free-text note, and no connections — its grouped technology
+  palette comes in a later Section 3 task.
+- Added a `TechStackDiagram -> "Tech Stack Diagram"` case to
+  `PromptGenerator::getDiagramTypeName` (`src/prompt/PromptGenerator.cpp`).
+
+**Tests/checks run**
+- Extended `TestSerializer::defaultFileNameMatchesDiagramType` in
+  `tests/test_main.cpp` to assert `TechStackDiagram -> tech_stack_diagram.uml`.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1
+  on PATH): build succeeded, `1/1 Test #1: uml_tests ... Passed`, 100% passed
+  (4.59s). No commit (this directory is not a git repository).
+
+**What remains (Section 3)**
+- The bulk of Section 3 is still unchecked: the tech stack diagram page/view,
+  technology manifest, local logo assets, grouped left toolbar with checkboxes,
+  rendering selected logos on the canvas, optional text labels, and save/load.
+  This task only introduced the document type so later tasks can build on it.
+- Remaining PRD sections 4–9.
+
+## 2026-06-18 — Tech stack diagram page/view (Section 3)
+
+**What changed**
+- Added a new `TechStackCanvas` class (`src/TechStackCanvas.h` /
+  `src/TechStackCanvas.cpp`), a `DiagramCanvas` subclass for
+  `DiagramType::TechStackDiagram`, modelled on `StyleGuideCanvas`. It is a
+  free-form (no columns) board for technology logos with NO connections/edges
+  (the connection palette is already empty for this type — see
+  `ComponentPalette`). For now it differs from a plain canvas only by reporting
+  `diagramType() == TechStackDiagram` and using a lightly tinted background
+  (`#F5F8FA`) so the board reads as a non-UML surface. It is the home for the
+  tech-stack-specific behavior added in later Section 3 tasks (grouped technology
+  toolbar with checkboxes, logo rendering, optional labels).
+- Wired it into the single canvas dispatch point
+  `MainWindow::createDiagramCanvas()` (`src/MainWindow.cpp`): `StyleGuide` ->
+  `StyleGuideCanvas`, `TechStackDiagram` -> `TechStackCanvas`, everything else ->
+  plain `DiagramCanvas`. Because both the New and Open flows route through this
+  helper, saved tech stack files reopen into a `TechStackCanvas`.
+- Added a "New Tech Stack Diagram" entry to the Diagram menu and to the
+  `newDiagram()` type-picker dialog (plus its string->`DiagramType` mapping).
+- Registered the new source files in `CMakeLists.txt` (`CORE_SOURCES`).
+- Updated the `createDiagramCanvas()` header doc in `src/MainWindow.h`.
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.07s).
+- The page-creation/menu wiring is GUI interaction, so verified by inspection:
+  Diagram > New Tech Stack Diagram (and the New Diagram dialog) build a
+  `TechStackCanvas` tab; `createDiagramCanvas(TechStackDiagram)` is the only
+  construction site, used by both new and open.
+
+**What remains (Section 3)**
+- Still unchecked: technology manifest format, local logo asset directory,
+  initial logo assets, grouped left toolbar UI, technology checkboxes, rendering
+  selected logos on the canvas / toolbar, optional text labels, and verifying
+  tech stack save/load (the serializer is type-agnostic, so it should already
+  round-trip once components exist).
+- Remaining PRD sections 4–9.
+
+## 2026-06-18 — Technology manifest format (Section 3)
+
+**What changed**
+- Added a `TechManifest` model + parser (`src/TechManifest.h` /
+  `src/TechManifest.cpp`) — the single, data-driven source of truth that maps a
+  technology to its display name, category (left-toolbar grouping), and LOCAL
+  logo asset path. The header fully documents the JSON manifest format:
+  a top-level object with a `"technologies"` array of
+  `{ id, name, category, logo }` objects (`id`/`name`/`category` required and
+  `id` unique; `logo` optional, repo-relative). `fromJson()`/`fromFile()` parse
+  leniently (unknown fields ignored, malformed/duplicate entries skipped and
+  reported via an out `error` string) and reject non-object roots / non-array
+  `technologies` with an empty manifest + error. Accessors: `entries()`,
+  `categories()` (first-seen order), `entriesInCategory()`, `entryById()`,
+  `count()`/`isEmpty()`.
+- Added the canonical manifest instance `assets/tech_manifest.json` populated
+  with every technology from the PRD's "Suggested Technologies" list, grouped
+  into the PRD's categories, with lowercase snake_case ids and
+  `assets/tech_logos/<id>.svg` logo paths. The manifest does NOT require the SVG
+  files to exist yet — adding the logo asset directory and the initial logos are
+  separate, still-unchecked Section 3 tasks; the manifest is intentionally
+  data-driven so those tasks just drop files into place.
+- Registered `src/TechManifest.{h,cpp}` in `CMakeLists.txt` (`CORE_SOURCES`).
+
+**Tests/checks run**
+- Added a `TestTechManifest` fixture in `tests/test_main.cpp` (registered in
+  `main()`): parses well-formed JSON and checks entries/categories/lookup; that
+  invalid entries (missing fields, duplicate id) are dropped while valid ones
+  load; that malformed/wrong-shape documents yield an empty manifest + error;
+  and that the shipped `assets/tech_manifest.json` parses with all required
+  fields present, unique ids, and representative technologies (react, python,
+  aws_lambda) present. The shipped-file test resolves a few relative paths and
+  `QSKIP`s if it can't locate the file from the test working dir.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1
+  on PATH): build succeeded, `1/1 Test #1: uml_tests ... Passed`, 100% passed
+  (3.26s). No commit (this directory is not a git repository).
+
+**What remains (Section 3)**
+- Still unchecked: local tech logo asset directory, initial logo assets, grouped
+  left toolbar UI, technology checkboxes, rendering selected logos on the canvas
+  / toolbar, optional text labels, and verifying tech stack save/load. The
+  manifest is now in place for the toolbar/canvas tasks to consume.
+- Remaining PRD sections 4–9.
+
+## 2026-06-18 — Local tech logo asset directory (Section 3)
+
+**What changed**
+- Created `assets/tech_logos/` (the directory the manifest's `logo` paths point
+  at — `assets/tech_logos/<id>.svg`) with a `README.md` documenting its
+  conventions: SVG-preferred, lowercase `snake_case` filenames matching the
+  manifest `id`, manifest as the data-driven source of truth, and the PRD's
+  licensing requirement (check each logo's license, no runtime hotlinking). The
+  README also makes the otherwise-empty directory tracked and records that the
+  actual SVG files are added by the separate "initial set of technology logos"
+  task; the manifest tolerates missing files until then.
+- No production-code change — this is an asset-tree/documentation task. The
+  `TechManifest` parser already accepts the (relative) logo paths without
+  requiring the files to exist.
+- Checked off "Add a local tech logo asset directory" in PRD.md (Section 3
+  Implementation Tasks).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1
+  on PATH): build succeeded, `1/1 Test #1: uml_tests ... Passed`, 100% passed
+  (3.24s). No commit (this directory is not a git repository).
+
+**What remains (Section 3)**
+- Still unchecked: initial logo assets (the SVG files themselves), grouped left
+  toolbar UI, technology checkboxes, rendering selected logos on the canvas /
+  toolbar, optional text labels, and verifying tech stack save/load.
+- Remaining PRD sections 4–9.
+
+## 2026-06-18 — Initial set of technology logos (Section 3)
+
+**What changed**
+- Added `assets/tech_logos/generate_placeholder_logos.py`, a deterministic
+  generator that reads `assets/tech_manifest.json` and writes one SVG per
+  unique `logo` path. Each is an **original** badge (category-tinted rounded
+  square + an abbreviation of the technology name) — deliberately NOT
+  third-party brand artwork, since real brand logos carry trademark/usage
+  restrictions the PRD requires checking. This gives every manifest entry a
+  local `.svg` to render on the tech stack canvas/toolbar with no runtime
+  hotlinking, and keeps the asset tree license-clean until vetted brand SVGs
+  are dropped in (overwrite the matching `<id>.svg`).
+- Generated the initial set: **105 SVG files** in `assets/tech_logos/`, one for
+  every distinct logo path in the manifest (some technologies share a file,
+  e.g. the Mobile and Languages "Kotlin" entries → `kotlin.svg`,
+  AWS/DB "DynamoDB" → `dynamodb.svg`). Verified every manifest `logo` path now
+  resolves to a real file (`missing: none`).
+- Updated `assets/tech_logos/README.md` Status section to document the
+  generated initial set and how to regenerate / replace it.
+- Checked off "Add an initial set of technology logos" in PRD.md (Section 3).
+
+**Tests/checks run**
+- Added `TestTechManifest::shippedLogoAssetsExist` in `tests/test_main.cpp`: it
+  locates the shipped manifest, resolves each entry's repo-relative `logo` path
+  against the located repo-root prefix, and asserts every logo file exists
+  (skips gracefully if the manifest can't be found from the test working dir).
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt
+  6.11.1 on PATH): build succeeded, `1/1 Test #1: uml_tests ... Passed`,
+  100% passed (3.39s). No commit (this directory is not a git repository).
+
+**What remains (Section 3)**
+- Still unchecked: grouped left toolbar UI, technology checkboxes, rendering
+  selected logos on the canvas / toolbar, optional text labels, and verifying
+  tech stack save/load. The logo assets are now in place for the
+  toolbar/canvas rendering tasks to consume.
+- Remaining PRD sections 4–9.
+
+## 2026-06-18 — Grouped left toolbar UI for tech stack (Section 3)
+
+**What changed**
+- Added a runtime loader for the canonical technology manifest so UI code can
+  consume it without hardcoding paths: `TechManifest::shippedManifestPath()`
+  (probes `assets/tech_manifest.json`, `../…`, `../../…` from the working dir and
+  returns the first that exists, else empty), `TechManifest::loadShipped()`
+  (locate + parse the canonical manifest, empty manifest + error if not found),
+  and `TechManifest::shippedAssetPrefix()` (the directory prefix to prepend to a
+  manifest's repo-relative `logo` paths). Documented all three in
+  `src/TechManifest.h`.
+- Built the grouped left-toolbar UI in `ComponentPalette` for
+  `DiagramType::TechStackDiagram`. `updateComponents()` now routes the tech stack
+  type to a new `updateTechStack()` which lazily loads the shipped manifest once
+  (`m_techManifest`/`m_techManifestLoaded` members) and repopulates the palette
+  grid with one bold section header per `TechManifest::categories()` entry,
+  followed by a row per technology in that category (via `entriesInCategory()`).
+  If the manifest can't be located/parsed it shows a single greyed-out
+  "No technologies available" placeholder. This establishes the grouped section
+  structure; per-technology checkboxes, logos in the toolbar, and canvas
+  rendering are the next (still-unchecked) Section 3 tasks, so the rows are plain
+  name labels for now.
+- Updated the `ComponentPalette` header doc to describe `updateTechStack()`.
+- Checked off "Build the grouped left toolbar UI" in PRD.md (Section 3).
+
+**Tests/checks run**
+- Added `TestTechManifest::loadShippedLocatesAndParses` in
+  `tests/test_main.cpp`: asserts `shippedManifestPath()` resolves to an existing
+  file, `loadShipped()` parses without error and returns >1 category, and every
+  category partitions to at least one entry (skips gracefully if the manifest is
+  not reachable from the test working dir).
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.15s). No commit (this
+  directory is not a git repository).
+- The palette layout itself is a GUI interaction, so verified by inspection:
+  selecting a tech stack diagram routes `updateComponents()` ->
+  `updateTechStack()`, which lays out category headers + technology rows from the
+  shipped manifest.
+
+**What remains (Section 3)**
+- Still unchecked: technology checkboxes, rendering selected logos on the canvas,
+  rendering technology logos in the left toolbar, optional text labels, and
+  verifying tech stack save/load.
+- Remaining PRD sections 4–9.
+
+## 2026-06-18 — Technology checkboxes in the tech stack toolbar (Section 3)
+
+**What changed**
+- `ComponentPalette::updateTechStack()` (`src/widgets/ComponentPalette.cpp`) now
+  renders each technology as a `QCheckBox` instead of a plain `QLabel`. Ticking a
+  box records the technology's manifest `id` in a new `m_selectedTechIds`
+  (`QSet<QString>`) member and emits a new `technologyToggled(id, selected)`
+  signal; unticking removes the id and emits with `selected == false`. The
+  category section headers are unchanged.
+- Selection state is preserved across palette rebuilds: when `updateTechStack()`
+  repopulates (e.g. after switching diagram type and back), each checkbox's
+  initial checked state is restored from `m_selectedTechIds`. The toggle handler
+  is a lambda capturing the entry id by value so it stays correct as the grid is
+  rebuilt.
+- Added a `selectedTechnologies()` accessor (returns the `QSet<QString>` of
+  ticked ids) so later tasks (canvas/toolbar logo rendering, save/load) can read
+  the current selection without hardcoding the manifest.
+- Updated the `ComponentPalette` header doc and added the `QSet`/`QString`
+  includes; declared the new signal, accessor, and member in
+  `src/widgets/ComponentPalette.h`.
+- Checked off "Add checkboxes for technologies" (Section 3 Implementation Tasks)
+  and the "Each technology has a checkbox" acceptance criterion in PRD.md.
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.26s). No commit (this
+  directory is not a git repository).
+- The checkboxes are a GUI interaction, so verified by inspection: a tech stack
+  diagram routes `updateComponents()` -> `updateTechStack()`, which now lays out a
+  `QCheckBox` per technology under each category header, wired to update
+  `m_selectedTechIds` and emit `technologyToggled`.
+
+**What remains (Section 3)**
+- Still unchecked: rendering selected technology logos on the canvas, rendering
+  technology logos in the left toolbar, optional text labels for technologies,
+  and verifying tech stack save/load. The `technologyToggled` signal +
+  `selectedTechnologies()` accessor are in place for the canvas-rendering task to
+  consume.
+- Remaining PRD sections 4–9.
+
+## 2026-06-18 — Render selected technology logos on the canvas (Section 3)
+
+**What changed**
+- Added `TechLogoComponent` (`src/components/TechLogoComponent.h` / `.cpp`), a
+  `DiagramComponent` subclass for tech stack boards. It renders a technology's
+  LOCAL SVG logo (via `QSvgRenderer`) in the upper square with the technology
+  name as a label beneath; if the SVG is missing/invalid it draws a soft
+  placeholder rounded square + name so the technology is still visible. It stores
+  the technology's manifest `id` (`techId()`) — the stable key used to match a
+  logo to its checkbox — and the repo-relative `logoPath()`, resolving the path
+  against `TechManifest::shippedAssetPrefix()` when the bare path isn't found
+  (so it works from the repo root or a build subdir). `toText()`/`fromText()`
+  round-trip `tech_id`/`logo`/`name`, so the base-class `toYAML()` persists it
+  for free; `componentType()` returns the new `ComponentType::TechLogo`.
+- Appended `ComponentType::TechLogo` to `src/DiagramType.h` (last, since the enum
+  is persisted as a raw int) and registered it in the two create-by-type
+  switches: `DiagramSerializer::createComponent` and
+  `MainWindow::createComponentForType`.
+- Wired the palette's `technologyToggled(id, selected)` signal to a new
+  `MainWindow::onTechnologyToggled` slot: on **select** it loads the shipped
+  manifest (lazily, cached in new `m_techManifest`/`m_techManifestLoaded`
+  members), builds a `TechLogoComponent` with the entry's name + logo path,
+  lays it out in a simple 6-column grid (so logos don't stack), adds it to the
+  current `TechStackCanvas` and selects it; on **deselect** it finds the logo
+  whose `techId()` matches and removes it. No-op unless the current canvas is a
+  `TechStackDiagram`. Each add/remove commits an undo state.
+- Registered the new component in `CMakeLists.txt` (`CORE_SOURCES`). Updated the
+  `MainWindow.h` slot/member docs and the README (new "Tech Stack board"
+  subsection + project-structure entry).
+
+**Tests/checks run**
+- Added `TestComponents::techLogoRoundTripsIdNameAndPath` in
+  `tests/test_main.cpp`: asserts `componentType() == TechLogo` and that
+  `tech_id`/`name`/`logo` survive a `toText()` → `fromText()` round-trip (the
+  textual form the serializer base64-encodes).
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1
+  on PATH): build succeeded, `1/1 Test #1: uml_tests ... Passed`, 100% passed
+  (4.04s). No commit (this directory is not a git repository).
+- The checkbox → canvas wiring is a GUI interaction (signal/slot through the
+  live palette + canvas), so verified by inspection: `technologyToggled(id,true)`
+  adds a `TechLogoComponent` for the manifest entry to the tech stack canvas;
+  `technologyToggled(id,false)` removes the matching one.
+
+**What remains (Section 3)**
+- Still unchecked: rendering technology logos in the left toolbar (the palette
+  rows are still name-only checkboxes), optional text labels/text boxes for
+  technologies, and verifying tech stack save/load (the serializer is
+  type-agnostic and `TechLogoComponent` round-trips its text, so save/load
+  should already work once a dedicated test confirms it).
+- Remaining PRD sections 4–9.
+
+## 2026-06-18 — Render technology logos in the left toolbar (Section 3)
+
+**What changed**
+- `ComponentPalette::updateTechStack()` (`src/widgets/ComponentPalette.cpp`) now
+  shows each technology's local SVG logo next to its checkbox, so the left
+  toolbar mirrors what appears on the canvas. Previously the rows were
+  name-only checkboxes.
+- Added a static helper `ComponentPalette::techLogoIcon(logoPath)` that resolves
+  the manifest's repo-relative `logo` path (bare path first, then prefixed with
+  `TechManifest::shippedAssetPrefix()` for build-subdir runs — the same
+  resolution logic as `TechLogoComponent::rebuildRenderer()`), renders the SVG
+  via `QSvgRenderer` into a 20×20 transparent `QPixmap`, and returns a `QIcon`.
+  Returns a null icon when the path is empty/unresolvable/invalid, in which case
+  the checkbox stays text-only (no crash on missing assets). Each checkbox gets
+  `setIcon()` + `setIconSize(20,20)` when a logo is available.
+- Declared the helper and added a `QIcon` include in
+  `src/widgets/ComponentPalette.h`; updated the `updateTechStack()` header doc
+  to describe the logos and added a doc comment for `techLogoIcon()`.
+- Checked off "Render technology logos in the left toolbar" (Section 3
+  Implementation Tasks) and the "Technology logos also appear in the left
+  toolbar" acceptance criterion in PRD.md.
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1
+  on PATH): build succeeded, `1/1 Test #1: uml_tests ... Passed`, 100% passed
+  (3.26s). No commit (this directory is not a git repository).
+- The palette layout is a GUI interaction, so the icon rendering itself is
+  verified by inspection: each tech stack checkbox now carries the manifest
+  logo's `QIcon`; entries with a missing/invalid SVG fall back to a text-only
+  checkbox. The shipped logo assets are already pinned to exist by
+  `TestTechManifest::shippedLogoAssetsExist`.
+
+**What remains (Section 3)**
+- Still unchecked: optional text labels/text boxes for selected technologies,
+  and verifying tech stack save/load.
+- Remaining PRD sections 4–9.
+
+## 2026-06-18 — Optional text labels for tech stack logos (Section 3)
+
+**What changed**
+- Added an optional, user-supplied text label to `TechLogoComponent`
+  (`src/components/TechLogoComponent.h` / `.cpp`): a new `m_label` field with
+  `label()`/`setLabel()` accessors. The label is empty by default; when set it is
+  drawn in a smaller grey font directly beneath the technology name (the `paint()`
+  square now reserves an extra 18px when a label is present so the logo still
+  fits). This satisfies Section 3's "Users can add a text label/text box
+  associated with a selected technology" — the label is attached to the
+  technology's own logo component rather than being a separate free-floating box.
+- Editing path: `TechLogoComponent` already routes through the PropertyEditor's
+  generic text editor (it is not Class/Group/TextStyle/Swatch), which shows
+  `toText()` and writes back via `fromText()`. The new `label:` line therefore
+  appears in that editor, so the user can set/clear the label there — no new UI
+  wiring needed.
+- Serialization: `toText()` now emits `tech_id`/`logo`/`label`/`name` (name kept
+  LAST so the parser still tolerates trailing lines; `label` may be empty), and
+  `fromText()` parses the new `label:` line. Persists for free via the base
+  class's base64 `toYAML()`.
+- Updated the `TechLogoComponent` header doc to describe `label()`/`setLabel()`,
+  the new default (empty label), and the extended `toText()`/`fromText()` format.
+- Checked off "Add optional text labels/text boxes for selected technologies"
+  (Section 3 Implementation Tasks) and the matching "Users can add a text
+  label/text box associated with a selected technology" acceptance criterion in
+  PRD.md.
+
+**Tests/checks run**
+- Extended `TestComponents::techLogoRoundTripsIdNameAndPath` in
+  `tests/test_main.cpp` to set a label on one logo and assert it survives the
+  `toText()` → `fromText()` round-trip, plus a second logo with no label that
+  must round-trip to an empty label (the default).
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1
+  on PATH): build succeeded, `1/1 Test #1: uml_tests ... Passed`, 100% passed
+  (3.27s). No commit (this directory is not a git repository).
+- The label rendering itself is a GUI paint, so verified by inspection: a
+  non-empty label draws beneath the name in a smaller grey font; an empty label
+  leaves the logo unchanged.
+
+**What remains (Section 3)**
+- Still unchecked: verifying tech stack diagrams save and load correctly (the
+  serializer is type-agnostic and `TechLogoComponent` now round-trips id/name/
+  logo/label through its text form, so a dedicated save/reopen test is the
+  remaining Section 3 task).
+- Remaining PRD sections 4–9.
+
+## 2026-06-18 — Verify tech stack diagrams save and load correctly (Section 3)
+
+**What changed**
+- Added `TestSerializer::techStackDiagramSavesAndLoads` in
+  `tests/test_main.cpp`, pinning Section 3's "the tech stack diagram can be saved
+  and loaded" acceptance criterion end-to-end. The test builds a
+  `TechStackCanvas` with two `TechLogoComponent`s (a label-less "React" and an
+  "AWS Lambda" carrying an optional text label), saves it via
+  `DiagramSerializer::save`, asserts the written file is detected as
+  `DiagramType::TechStackDiagram` by `diagramTypeOf`, reloads it into a fresh
+  `TechStackCanvas`, and verifies both logos come back with their manifest id,
+  display name, logo path and (optional) label intact — matched by `techId()`
+  since component order is not guaranteed.
+- No production-code change was needed: the serializer is type-agnostic (it keys
+  off the in-file `diagram_type:` and persists each component's `toText()`), and
+  `TechLogoComponent` already round-trips `tech_id`/`logo`/`label`/`name`. The new
+  test guards that the board persists as a first-class, loadable document.
+- Checked off "Ensure tech stack diagrams save and load correctly" (Section 3
+  Implementation Tasks), the "The tech stack diagram can be saved and loaded"
+  acceptance criterion, and Phase 10's "Save/load tech stack diagrams" in PRD.md.
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.23s). No commit (this
+  directory is not a git repository).
+
+**What remains (Section 3)**
+- Last unchecked Section 3 Implementation Task: "Add tests or manual verification
+  notes" (now largely satisfied by this save/load test plus the existing
+  manifest/logo/round-trip tests; left for its own task).
+- Remaining PRD sections 4–9.
+
+## 2026-06-18 — Tech stack palette test; closes Section 3 (Section 3)
+
+**What changed**
+- Added `TestComponentPalette::techStackPaletteHasGroupedCheckboxesAndNoConnections`
+  in `tests/test_main.cpp`, the dedicated test that completes Section 3's "Add
+  tests or manual verification notes" task by pinning the tech stack toolbar's
+  observable behavior (previously only verified by inspection):
+  - In Selection mode a `TechStackDiagram` palette renders NO `ComponentButton`
+    tiles (it uses checkboxes instead) — asserted after flushing the
+    `deleteLater()` queue with
+    `QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete)` so the
+    construction-time ClassDiagram tiles don't linger in `findChildren`.
+  - The catalogue is grouped: more than one section-header `QLabel` and at least
+    one technology `QCheckBox` (skips gracefully if the manifest isn't reachable
+    from the test working dir, matching the other shipped-manifest tests).
+  - Ticking the first checkbox puts exactly one id in `selectedTechnologies()`
+    and emits `technologyToggled(id, true)`; unticking clears it and emits
+    `technologyToggled(id, false)`.
+  - In Link mode a tech stack board exposes no connection tiles
+    (`isConnectionButton()` is false for any `ComponentButton` present) —
+    backing the "The page has no connection/edge tools" acceptance criterion.
+- Added `<QCheckBox>` and `<QLabel>` includes to the test file.
+- No production-code change — the palette/canvas behavior was already in place;
+  this test guards it against regression. This checks off the final Section 3
+  Implementation Task ("Add tests or manual verification notes").
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.15s). (First run caught a
+  real issue — stale `deleteLater()` tiles — which the `sendPostedEvents` flush
+  fixed.) No commit (this directory is not a git repository).
+
+**What remains**
+- All Section 3 Implementation Tasks are now checked. Some Section 3
+  Acceptance-Criteria boxes remain unchecked (e.g. "Logo assets are stored
+  locally", "A technology manifest maps categories, names, IDs, and logo paths",
+  the grouped-toolbar / page-creation criteria) — these are effectively satisfied
+  by the implemented manifest/assets/palette but their checkboxes are left for a
+  dedicated acceptance-criteria pass.
+- Remaining PRD sections 4–9 (settings, AI interface, chat window, structured
+  responses, snapshots, natural-language prompts).
+
+## 2026-06-18 — Identify the app name for OS-specific settings paths (Section 4)
+
+**What changed**
+- No code change — this is Section 4's first (investigative) Implementation Task:
+  "Identify the app name used for OS-specific settings paths". Located the
+  application-identity setup in `src/main.cpp:9-11`:
+  - `app.setApplicationName("UML Prompt Generator")`
+  - `app.setOrganizationName("UML Tools")`
+  - `app.setApplicationVersion("1.0")`
+  These are the values Qt's `QStandardPaths` keys off. With the framework's
+  standard location API (`QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation)`),
+  the per-OS settings folder will resolve to:
+  - Windows: `%APPDATA%/UML Tools/UML Prompt Generator/`
+    (i.e. `.../Roaming/UML Tools/UML Prompt Generator/settings.json`)
+  - macOS: `~/Library/Application Support/UML Tools/UML Prompt Generator/`
+  - Linux: `~/.config/UML Tools/UML Prompt Generator/`
+  The PRD's table shows `<AppName>/settings.json`; Qt nests under
+  `<OrganizationName>/<ApplicationName>` because the org name is set. The settings
+  path resolver task (next unchecked) should use these existing names via
+  `QStandardPaths` rather than hardcoding a folder, so no new app-name constant is
+  needed.
+- Checked off "Identify the app name used for OS-specific settings paths" in
+  PRD.md (Section 4 Implementation Tasks).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.49s). No commit (this
+  directory is not a git repository).
+
+**What remains (Section 4)**
+- Next unchecked: "Add a settings model/schema", then the settings path resolver
+  (consume the names above via `QStandardPaths`), load/save logic, defaults,
+  invalid-file handling, AI settings UI, token masking, and tests.
+- Remaining PRD sections 5–9.
+
+## 2026-06-18 — Settings model/schema (Section 4)
+
+**What changed**
+- Added a `Settings` model + JSON schema (`src/Settings.h` / `src/Settings.cpp`),
+  the pure data model that backs Section 4. It carries the PRD's AI section as an
+  `AiSettings` struct: `enabledProvider` (one of the `AiProvider::{None,Claude,
+  OpenAi,Ollama}` string constants), `claudeApiToken`, `openAiApiToken`,
+  `ollamaBaseUrl` (defaults to `http://localhost:11434`), and `ollamaModel`.
+  Default member initializers give the default settings shape directly (so a
+  freshly-constructed `Settings` already matches the PRD's "Suggested Settings
+  Shape" with `enabledProvider == "none"`).
+- `toJson()` serializes to the nested `{ "ai": { enabledProvider, claude:{apiToken},
+  openai:{apiToken}, ollama:{baseUrl,model} } }` document (pretty-printed).
+  `fromJson(bytes, &error)` parses leniently: any missing object/field falls back
+  to its default, unknown fields are ignored, an unknown/non-string
+  `enabledProvider` falls back to `"none"`, and a JSON parse error or non-object
+  root returns DEFAULT settings with a non-empty `error` (so callers can later
+  distinguish "corrupt" from "absent" without crashing). Added
+  `AiSettings::isValidProvider()`.
+- The header fully documents the JSON format, parsing rules, valid provider
+  values, and the security note (plaintext tokens — never log in full, mask in
+  UI; secure-store can replace the token fields without changing the schema).
+- Registered `src/Settings.{h,cpp}` in `CMakeLists.txt` (`CORE_SOURCES`).
+- This is ONLY the model/schema: the OS-specific path resolver, load-on-startup,
+  save-on-change, default-file creation, corrupt-file handling, and the settings
+  UI are separate (still-unchecked) Section 4 tasks built on this type.
+
+**Tests/checks run**
+- Added a `TestSettings` fixture in `tests/test_main.cpp` (registered in
+  `main()`): asserts sensible defaults, a full JSON round-trip (all five AI
+  fields), `{}` parsing to defaults, an invalid `enabledProvider` falling back to
+  `none`, and that corrupt JSON / a non-object root both return defaults with a
+  non-empty error.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.16s). No commit (this
+  directory is not a git repository).
+
+**What remains (Section 4)**
+- Next unchecked: settings path resolver (consume the app/org names via
+  `QStandardPaths::AppConfigLocation`), load logic, save logic, default-file
+  creation, invalid/corrupt-file handling, the AI provider settings UI, token
+  masking, and UI tests.
+- Remaining PRD sections 5–9.
+
+## 2026-06-18 — Settings path resolver (Section 4)
+
+**What changed**
+- Added `Settings::filePath()` and `Settings::directoryPath()` (declared in
+  `src/Settings.h`, implemented in `src/Settings.cpp`). They resolve the
+  OS-specific location of the settings file via
+  `QStandardPaths::AppConfigLocation`, which keys off the application/org names
+  set in `src/main.cpp` ("UML Prompt Generator" / "UML Tools"):
+  - Windows: `%APPDATA%/UML Tools/UML Prompt Generator/settings.json`
+  - macOS:   `~/Library/Application Support/UML Tools/UML Prompt Generator/settings.json`
+  - Linux:   `~/.config/UML Tools/UML Prompt Generator/settings.json`
+  `directoryPath()` returns the containing folder (convenience for load/save
+  logic that must create it first); `filePath()` appends `/settings.json`. Paths
+  use `/` separators (normalized via `QDir::fromNativeSeparators`). NEITHER
+  creates the folder/file — resolving a path has no side effects; file creation
+  is the still-unchecked load/save tasks' responsibility. A bare
+  `"settings.json"` fallback is returned in the unlikely event Qt yields no
+  config location.
+- Fully documented both methods (per-OS examples, no-side-effect contract,
+  fallback) in the `Settings.h` header.
+- No change to the settings JSON model itself; this only adds path resolution.
+
+**Tests/checks run**
+- Added `TestSettings::filePathIsOsSpecificAndNamedSettingsJson` in
+  `tests/test_main.cpp`: asserts the path is non-empty, ends in
+  `/settings.json` (or is the bare fallback), uses `/` separators,
+  `filePath()` == `directoryPath() + "/settings.json"`, the directory matches
+  Qt's `AppConfigLocation`, and that merely resolving the path does not create
+  a non-file at that location. Added `<QFileInfo>`/`<QStandardPaths>` includes.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt
+  6.11.1 on PATH): build succeeded, `1/1 Test #1: uml_tests ... Passed`,
+  100% passed (3.15s). No commit (this directory is not a git repository).
+
+**What remains (Section 4)**
+- Next unchecked: settings load logic, save logic, default-file creation,
+  invalid/corrupt-file handling, the AI provider settings UI, token masking,
+  and UI tests.
+- Remaining PRD sections 5–9.
+
+## 2026-06-18 — Settings load logic (Section 4)
+
+**What changed**
+- Added `Settings::load(path = filePath(), error = nullptr, existed = nullptr)`
+  (declared in `src/Settings.h`, implemented in `src/Settings.cpp`). It reads a
+  settings file and returns the parsed model, delegating actual JSON parsing to
+  the existing lenient `fromJson()`. Behavior, fully documented in the header:
+  - **Missing file** → DEFAULT settings, no error, `*existed = false`. An absent
+    file is explicitly NOT an error (so callers can later decide whether to write
+    a defaults file — that default-file-creation task stays unchecked).
+  - **Unreadable file** (exists but can't open) → defaults + `*error` set,
+    `*existed = true`.
+  - **Existing readable file** → bytes handed to `fromJson()`, which is lenient
+    (missing/unknown fields fall back to defaults) and reports corrupt/non-object
+    content via `*error` while still returning usable defaults; `*existed = true`.
+  - The call has NO side effects: it never creates the file or its folder. `path`
+    defaults to `filePath()` and accepts an explicit path for testing.
+- Added the `<QFile>` include to `src/Settings.cpp`.
+- This is ONLY load logic. Save-on-change, default-file creation, the dedicated
+  invalid/corrupt-handling task, and the settings UI remain separate, still
+  unchecked Section 4 tasks.
+
+**Tests/checks run**
+- Added three slots to `TestSettings` in `tests/test_main.cpp` (all using
+  `QTemporaryDir`): `loadMissingFileReturnsDefaultsWithoutError` (defaults, no
+  error, `existed == false`, file not created), `loadReadsAndParsesAnExistingFile`
+  (writes a `toJson()` document then asserts the round-tripped Ollama settings load
+  back), and `loadCorruptFileReturnsDefaultsWithError` (garbage file → defaults +
+  non-empty error, `existed == true`).
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.14s). No commit (this
+  directory is not a git repository).
+
+**What remains (Section 4)**
+- Next unchecked: settings save logic, default-file creation, invalid/corrupt-file
+  handling, the AI provider settings UI, token masking, and UI tests.
+- Remaining PRD sections 5–9.
+
+## 2026-06-18 — Settings save logic (Section 4)
+
+**What changed**
+- Added `Settings::save(path = filePath(), error = nullptr)` (declared in
+  `src/Settings.h`, implemented in `src/Settings.cpp`). It persists the model to
+  a settings file, the write-side counterpart to the existing `load()`:
+  - Creates the parent directory tree first (`QDir::mkpath`) so a first save on a
+    fresh machine works without a separate setup step.
+  - Opens the file with `WriteOnly | Truncate` and writes `toJson()`, overwriting
+    any existing content.
+  - Returns `true` on success; on failure (folder can't be created, file can't be
+    opened, or a short write) returns `false` and sets `*error` to a
+    human-readable message. The message never contains token values (per Section 4
+    security requirements). `error` is cleared on entry.
+  - `path` defaults to `filePath()`; an explicit path can be passed for testing.
+- Documented the new method fully in the header (side effects, atomicity note,
+  error contract). No change to the JSON model itself.
+- Checked off "Add settings save logic" in PRD.md (Section 4 Implementation Tasks).
+
+**Tests/checks run**
+- Added three slots to `TestSettings` in `tests/test_main.cpp` (all using
+  `QTemporaryDir`):
+  `saveWritesFileCreatingMissingFoldersAndRoundTrips` (saves to a nested path
+  whose parent folders don't exist, asserts the folders + file are created and the
+  data loads back identically via `load()`),
+  `saveOverwritesExistingFile` (a second save replaces the first file's content),
+  and `saveToInaccessiblePathReturnsFalseWithError` (a regular file occupying the
+  needed directory makes `mkpath` fail → `save()` returns false with a non-empty
+  error).
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.35s). No commit (this
+  directory is not a git repository).
+
+**What remains (Section 4)**
+- Next unchecked: default settings (writing a defaults file when none exists),
+  invalid/corrupt-file handling, the AI provider settings UI, token masking, and
+  UI tests.
+- Remaining PRD sections 5–9.
+
+## 2026-06-18 — Default settings (write defaults file when missing) (Section 4)
+
+**What changed**
+- Added `Settings::loadOrCreateDefaults(path = filePath(), error = nullptr)`
+  (declared in `src/Settings.h`, implemented in `src/Settings.cpp`), the startup
+  entry point that satisfies the "Add default settings" task. It wraps `load()`:
+  - **File absent** → returns DEFAULT settings AND writes them to `path` via
+    `save()` (which creates the parent folder), so subsequent runs and the
+    settings UI have a concrete document to read/edit. If that write fails, the
+    defaults are still returned and `*error` is set, keeping the app usable.
+    (load() reports an absent file as "not an error", so the error is cleared
+    before the defaults write.)
+  - **File present** → behaves exactly like `load()` (lenient parse; corrupt
+    content reported via `*error` but usable settings returned) and does NOT
+    rewrite the file, so an existing/partially-written file is never clobbered.
+- Fully documented the new method in the header (behavior, no-clobber contract,
+  error contract, never-logs-tokens).
+- Checked off "Add default settings" in PRD.md (Section 4 Implementation Tasks).
+
+**Tests/checks run**
+- Added two slots to `TestSettings` in `tests/test_main.cpp` (both using
+  `QTemporaryDir`): `loadOrCreateDefaultsWritesDefaultsWhenMissing` (nested path
+  with no parent folder → returns defaults, creates the file, and reloads
+  identically) and `loadOrCreateDefaultsDoesNotClobberExistingFile` (a
+  pre-written non-default file is loaded, not overwritten with defaults).
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.08s). No commit (this
+  directory is not a git repository).
+
+**What remains (Section 4)**
+- Next unchecked: invalid/corrupt-file handling, the AI provider settings UI,
+  token masking, and UI tests.
+- Remaining PRD sections 5–9.
+
+## 2026-06-18 — Invalid/corrupt settings handling (Section 4)
+
+**What changed**
+- `Settings::load()` (`src/Settings.cpp` / `src/Settings.h`) gained a fourth
+  out-param `bool* corrupt = nullptr` (default keeps the existing 3-arg call
+  sites working). It is set to true ONLY when the file opened and read but its
+  bytes failed to parse as valid settings JSON — i.e. genuine content
+  corruption — and stays false for a missing file, an unreadable/inaccessible
+  file, or a successful parse. Internally `load()` now parses into a local error
+  string so it can distinguish "couldn't open" (not corrupt) from "opened but
+  bad content" (corrupt) before mirroring the parse error into `*error`.
+- `Settings::loadOrCreateDefaults()` now SELF-HEALS a corrupt file: it preserves
+  the bad bytes by renaming them aside to `<path>.corrupt` (replacing any prior
+  backup), writes a fresh defaults file to the real path, and returns usable
+  default settings with `*error` describing the corruption + recovery. If the
+  backup rename fails it leaves the file untouched and uses defaults; if the
+  defaults rewrite fails it reports that. None of the messages contain file
+  content or token values. The absent-file branch is unchanged (write defaults),
+  and a present + valid file is still never clobbered.
+- Updated the `load()` and `loadOrCreateDefaults()` header docs in
+  `src/Settings.h` to document the new `corrupt` param and the backup/reset
+  recovery behavior.
+- Checked off "Add invalid/corrupt settings handling" in PRD.md (Section 4
+  Implementation Tasks).
+
+**Tests/checks run**
+- Added two slots to `TestSettings` in `tests/test_main.cpp` (both using
+  `QTemporaryDir`): `loadCorruptFileReportsCorrupt` (a garbage file sets
+  `corrupt == true`/`existed == true`; a missing file sets both false) and
+  `loadOrCreateDefaultsRecoversFromCorruptFile` (a corrupt file → usable
+  defaults returned, non-empty error, `<path>.corrupt` backup created, and the
+  rewritten `settings.json` reloads cleanly with no error).
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.33s). No commit (this
+  directory is not a git repository).
+
+**What remains (Section 4)**
+- Next unchecked: the AI provider settings UI section, token masking in that UI,
+  and UI tests/verification notes. The "Invalid settings files are handled
+  gracefully" acceptance-criteria box is now effectively satisfied but left for a
+  dedicated acceptance-criteria pass.
+- Remaining PRD sections 5–9.
+
+## 2026-06-18 — AI provider settings UI section (Section 4)
+
+**What changed**
+- Added a `SettingsDialog` (`src/widgets/SettingsDialog.h` / `.cpp`), a modal
+  `QDialog` that exposes the AI provider configuration section of the `Settings`
+  model. The form has: an "Enabled provider" drop-down (None / Claude / OpenAI /
+  Ollama, with the on-disk provider string carried in each item's userData), a
+  Claude API token field, an OpenAI/ChatGPT API token field, and Ollama base URL
+  + model fields.
+  - `setSettings()` populates the widgets from a `Settings` (invalid providers
+    fall back to None).
+  - `currentSettings()` builds a `Settings` from the field values (provider from
+    the drop-down's userData; token/URL/model fields trimmed).
+  - `onAccept()` collects `currentSettings()`, calls `Settings::save()`, and on
+    success stores the model (exposed via `result()`) and accepts; on a save
+    failure it shows a warning and keeps the dialog open so edits aren't lost.
+  - Tokens are kept in plaintext only in memory and are never logged. Masking in
+    the UI is the next, still-unchecked task; for now the token fields use the
+    default (visible) echo mode.
+- Wired it into the View menu: a new "Settings..." action (with the platform
+  Preferences shortcut) routes to a new `MainWindow::showSettingsDialog()` slot,
+  which calls `Settings::loadOrCreateDefaults()` (so the dialog always opens on a
+  concrete, persisted, self-healed model) and `exec()`s the dialog. The dialog
+  persists on OK; cancel is a no-op.
+- Registered `src/widgets/SettingsDialog.{h,cpp}` in `CMakeLists.txt`
+  (`CORE_SOURCES`); added the slot decl/doc to `src/MainWindow.h` and the include
+  + slot impl to `src/MainWindow.cpp`.
+- Checked off "Add a settings UI section for AI provider configuration" in PRD.md
+  (Section 4 Implementation Tasks).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.10s). No commit (this
+  directory is not a git repository).
+- The dialog/menu wiring is a GUI interaction, so verified by inspection: View >
+  Settings... opens the dialog populated from the current settings; OK saves via
+  `Settings::save()` to the OS-specific file. The pure model<->widget mapping
+  (`setSettings()`/`currentSettings()`) is exposed for the later UI-tests task.
+
+**What remains (Section 4)**
+- Next unchecked: token masking in the settings UI, and UI tests/verification
+  notes.
+- Remaining PRD sections 5–9.
+
+## 2026-06-18 — Token masking in the settings UI (Section 4)
+
+**What changed**
+- The Claude and OpenAI/ChatGPT API token fields in `SettingsDialog`
+  (`src/widgets/SettingsDialog.cpp`) now default to `QLineEdit::Password` echo
+  mode, so a saved token is shown as dots rather than plaintext when the dialog
+  is (re)opened — satisfying the PRD's "Mask tokens in the UI after saving"
+  security requirement.
+- Added a "Show tokens" `QCheckBox` (unchecked by default) below the token
+  fields. Its `toggled` signal is wired to a new
+  `SettingsDialog::setTokensVisible(bool)` slot that flips BOTH token fields
+  between `Password` (masked) and `Normal` (visible) echo so the user can reveal
+  them to edit/verify. The Ollama URL/model fields are not secrets and remain
+  always visible.
+- Added the `m_showTokensCheck` member, the `setTokensVisible` slot declaration,
+  the `QCheckBox` forward declaration + `<QCheckBox>` include, and updated the
+  `SettingsDialog` header's Security note to describe the masking + toggle.
+- Checked off "Add token masking in the settings UI" in PRD.md (Section 4
+  Implementation Tasks).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (2.74s). (A first build hit a
+  link "Permission denied" on the app exe because a previous app instance was
+  still running; stopping it and rebuilding succeeded.) No commit (this directory
+  is not a git repository).
+- The echo-mode masking is a `QLineEdit` GUI property, so verified by inspection:
+  both token fields construct with `Password` echo; "Show tokens" toggles them to
+  `Normal` and back. The model<->widget mapping (`setSettings`/`currentSettings`)
+  is unchanged, so the existing `TestSettings` coverage still applies.
+
+**What remains (Section 4)**
+- Last unchecked Section 4 Implementation Task: "Add tests or manual verification
+  notes" (UI tests/verification notes). Several Section 4 acceptance-criteria
+  boxes also remain for a dedicated acceptance pass.
+- Remaining PRD sections 5–9 (AI interface, chat window, structured responses,
+  snapshots, natural-language prompts).
+
+## 2026-06-18 — Settings UI tests; closes Section 4 (Section 4)
+
+**What changed**
+- Added a `TestSettingsDialog` fixture in `tests/test_main.cpp` (registered in
+  `main()` after `TestSettings`), the dedicated test that completes Section 4's
+  final "Add tests or manual verification notes" task by pinning the settings
+  UI's testable surface — the pure model<->widget mapping and token masking the
+  `SettingsDialog` header documents (the OK/save path itself drives
+  `QMessageBox`/`Settings::save()` to the OS-specific file and stays
+  verified-by-inspection):
+  - `setThenCurrentRoundTripsAllFields`: a `Settings` (Ollama provider + both
+    tokens + Ollama URL/model) passed to the constructor round-trips back through
+    `currentSettings()` across all five AI fields.
+  - `invalidProviderFallsBackToNoneInTheCombo`: an unknown `enabledProvider`
+    ("gemini") resolves to `none` in the drop-down (matching the model's lenient
+    fallback).
+  - `currentSettingsTrimsFieldWhitespace`: padded token/model values set via
+    `setSettings()` come back trimmed from `currentSettings()`.
+  - `tokenFieldsAreMaskedByDefault`: exactly the two token fields use
+    `QLineEdit::Password` echo on construction (Ollama URL/model stay visible),
+    guarding the "mask tokens in the UI after saving" requirement against
+    regression.
+- Added the `#include "widgets/SettingsDialog.h"` and `<QLineEdit>` includes to
+  the test file. No production-code change — the dialog behavior was already in
+  place; this test guards it. This checks off the final Section 4 Implementation
+  Task ("Add tests or manual verification notes").
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.79s). No commit (this
+  directory is not a git repository).
+
+**What remains**
+- All Section 4 Implementation Tasks are now checked. Several Section 4
+  Acceptance-Criteria boxes remain unchecked (e.g. "creates a settings file in
+  the correct OS-specific location", token-save criteria) — effectively satisfied
+  by the implemented load/save/path/UI work but left for a dedicated
+  acceptance-criteria pass.
+- Remaining PRD sections 5–9 (AI interface, chat window, structured responses,
+  snapshots, natural-language prompts).
+
+## 2026-06-18 — Provider-agnostic AI request/response types (Section 5)
+
+**What changed**
+- Added `src/ai/AiTypes.h` — the provider-agnostic value types that back PRD
+  Section 5's AI interface. These are pure data structs (header-only, no network
+  I/O, no settings access, no JSON parsing) shared by every backend
+  (Claude/OpenAI/Ollama all map onto the SAME shapes):
+  - `AiRole` namespace — the shared role strings (`system`/`user`/`assistant`).
+  - `AiMessage { role, content }` — one conversation turn.
+  - `AiRequest { systemPrompt, messages, workspaceContext,
+    selectedDocumentContext }` matching the PRD's suggested abstraction, plus
+    `userMessage()`/`assistantMessage()` convenience builders.
+  - `AiError { message, statusCode }` with `isEmpty()`; the header documents the
+    security rule that the message never contains a full API token.
+  - `AiResponse { rawText, parsedStructuredMessage, error }` with `ok()`/
+    `hasError()` and `success()`/`failure()` factory helpers.
+    `parsedStructuredMessage` is intentionally left empty until the later
+    structured-JSON parsing task (Section 7).
+- Registered the header in `CMakeLists.txt` (`CORE_SOURCES`) for tracking.
+- This is ONLY the request/response types. The provider-agnostic `AiClient`
+  interface, the per-provider implementations (Claude/OpenAI/Ollama), the
+  settings-driven factory, and error/token-masking wiring are separate,
+  still-unchecked Section 5 tasks built on these types.
+- Checked off "Add provider-agnostic AI request/response types" in PRD.md
+  (Section 5 Implementation Tasks).
+
+**Tests/checks run**
+- Added a `TestAiTypes` fixture in `tests/test_main.cpp` (registered in `main()`
+  after `TestSettingsDialog`, with the `ai/AiTypes.h` include): asserts an
+  `AiRequest` carries its prompt/messages/context with the right roles, that
+  `AiResponse::success()` is `ok()` with no error and empty parsed/structured
+  text, that `AiResponse::failure()` is `hasError()` and carries the message +
+  status code while leaving the text payloads empty, and that a default
+  `AiError` is empty with status 0.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.10s). No commit (this
+  directory is not a git repository).
+
+**What remains (Section 5)**
+- Next unchecked: provider-agnostic AI client interface, Claude/OpenAI/Ollama
+  implementations, the settings-driven AI client factory, error handling +
+  token masking, and tests.
+- Remaining PRD sections 6–9.
+
+## 2026-06-18 — Provider-agnostic AI client interface (Section 5)
+
+**What changed**
+- Added `src/ai/AiClient.h` — the abstract, provider-agnostic AI client
+  interface (PRD Section 5). The rest of the app sends an `AiRequest` and
+  receives an `AiResponse` through this interface and never talks to
+  Claude/OpenAI/Ollama directly. The interface is intentionally minimal and
+  synchronous so it can be implemented and tested without the UI:
+  - `sendMessage(request) -> AiResponse` — must never throw/crash; failures are
+    returned via `AiResponse::failure(...)` with a UI-safe, token-free message.
+  - `providerId()` — returns the on-disk provider string (one of the
+    `AiProvider` constants in `Settings.h`) so callers/tests identify the
+    backend without downcasting.
+  - `isEnabled()` — false for the disabled provider or missing configuration;
+    `sendMessage()` on a not-enabled client must fail gracefully rather than
+    contact a provider.
+  - Added an `AiClientPtr = std::unique_ptr<AiClient>` owning handle for the
+    factory/callers.
+  - The header fully documents the implementer contract (no-throw, graceful
+    failure, token masking).
+- Registered `src/ai/AiClient.h` in `CMakeLists.txt` (`CORE_SOURCES`).
+- This is ONLY the interface. The per-provider implementations
+  (Claude/OpenAI/Ollama), the settings-driven factory, and the error/token
+  masking wiring are separate, still-unchecked Section 5 tasks.
+- Checked off "Add provider-agnostic AI client interface" in PRD.md (Section 5).
+
+**Tests/checks run**
+- Added a `TestAiClient` fixture in `tests/test_main.cpp` (registered in
+  `main()` after `TestAiTypes`, with the `ai/AiClient.h` include) plus a
+  `StubAiClient` implementation proving the interface is implementable and
+  drivable independently of the UI: an enabled client returns a success
+  response echoing the last user message; a disabled client fails gracefully
+  with a non-empty UI-safe error and empty raw text; and the client is usable
+  through an `AiClientPtr` base-class handle.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt
+  6.11.1, both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.54s). No commit (this
+  directory is not a git repository).
+
+**What remains (Section 5)**
+- Next unchecked: Claude/OpenAI/Ollama client implementations, the
+  settings-driven AI client factory, error handling + token masking, and tests.
+- Remaining PRD sections 6–9.
+
+## 2026-06-18 — Claude AI client implementation (Section 5)
+
+**What changed**
+- Added `ClaudeAiClient` (`src/ai/ClaudeAiClient.h` / `.cpp`), the Claude
+  (Anthropic) implementation of the provider-agnostic `AiClient` interface. There
+  is no Anthropic C++ SDK, so it speaks the REST Messages API directly over Qt
+  Network (raw HTTP is the documented fallback for languages without an SDK):
+  `POST https://api.anthropic.com/v1/messages` with headers `x-api-key`,
+  `anthropic-version: 2023-06-01`, `content-type: application/json`. Defaults:
+  model `claude-opus-4-8` (current most capable Opus-tier model, per the
+  claude-api skill), `max_tokens` 4096, 60s timeout.
+  - `sendMessage()` is synchronous and never throws: it POSTs the request body and
+    spins a local `QEventLoop` (quit by either the reply's `finished` signal or a
+    single-shot `QTimer`) so it blocks for the reply without freezing the app.
+    On timeout it aborts the reply; on any network/HTTP/parse failure it returns
+    `AiResponse::failure(...)` with a UI-safe, token-free message; on success it
+    returns `AiResponse::success(text)` with the concatenated text content blocks.
+  - `providerId()` returns `AiProvider::Claude` ("claude"); `isEnabled()` is true
+    iff a non-empty (trimmed) API token was supplied, so a token-less client fails
+    gracefully without touching the network.
+  - The wire format lives in two static, network-free helpers so it can be
+    unit-tested without real API calls: `buildRequestBody()` (model + max_tokens +
+    a `messages` array, folding systemPrompt/workspaceContext/
+    selectedDocumentContext into the top-level `system` field, omitted when all
+    empty) and `parseHttpResponse()` (handles the `{"error":{...}}` and
+    `{"content":[...]}` shapes plus transport-error fallback). The API token is
+    sent only in the request header and never appears in any returned error.
+- Linked `Qt6::Network` to `uml_core` and added it to the `find_package`
+  COMPONENTS in `CMakeLists.txt`; registered `src/ai/ClaudeAiClient.{h,cpp}` in
+  `CORE_SOURCES`. `windeployqt` now bundles `Qt6Network.dll` + its plugins for
+  both the app and the test exe.
+- This is ONLY the Claude implementation. The OpenAI and Ollama clients, the
+  settings-driven factory, and the chat-window wiring are separate, still-unchecked
+  tasks built on the same interface.
+- Checked off "Add Claude AI client implementation" (Section 5 Implementation
+  Tasks) and the matching "Add Claude provider" in Phase 4 (Section 10) in PRD.md.
+
+**Tests/checks run**
+- Added a `TestClaudeAiClient` fixture in `tests/test_main.cpp` (registered in
+  `main()` after `TestAiClient`, with the `ai/ClaudeAiClient.h` and `<QJson*>`
+  includes): asserts `providerId()`/`isEnabled()` (empty + whitespace tokens
+  disabled), graceful no-network failure when not configured, the request-body
+  shape (model, max_tokens, combined `system`, messages, and `system` omitted when
+  empty), success parsing (text blocks concatenated), API-error surfacing (message
+  + status code, empty text), and the transport-error fallback. The real network
+  call stays verified-by-inspection — the static helpers cover the wire format.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.62s). No commit (this
+  directory is not a git repository).
+
+**What remains (Section 5)**
+- Next unchecked: OpenAI/ChatGPT and Ollama client implementations, the
+  settings-driven AI client factory, error handling + token masking, and tests.
+- Remaining PRD sections 6–9.
+
+## 2026-06-18 — OpenAI/ChatGPT AI client implementation (Section 5)
+
+**What changed**
+- Added `OpenAiClient` (`src/ai/OpenAiClient.h` / `.cpp`), the OpenAI/ChatGPT
+  implementation of the provider-agnostic `AiClient` interface, modelled on
+  `ClaudeAiClient`. It speaks the OpenAI Chat Completions REST API over Qt
+  Network (no first-party C++ SDK): `POST https://api.openai.com/v1/chat/completions`
+  with headers `Authorization: Bearer <token>` and `content-type: application/json`.
+  Defaults: model `gpt-4o`, `max_tokens` 4096, 60s timeout.
+  - The key wire-format difference from Claude: OpenAI carries the system prompt
+    as the FIRST `{role:"system"}` element of the `messages` array rather than a
+    dedicated top-level `system` field. `buildRequestBody()` folds
+    systemPrompt + workspaceContext + selectedDocumentContext (newline-joined, in
+    that order) into that leading system message; nothing is prepended when all
+    three are empty.
+  - `parseHttpResponse()` returns success from `choices[0].message.content`,
+    surfaces the API `{"error":{"message",...}}` shape (message + status code),
+    and falls back to a generic token-free message on transport/parse failure.
+  - `sendMessage()` is synchronous and never throws (same local `QEventLoop` +
+    single-shot `QTimer` pattern as the Claude client); a token-less client is
+    not enabled and fails gracefully without touching the network. The API token
+    is sent only in the `Authorization` header and never appears in errors.
+  - `providerId()` returns `AiProvider::OpenAi` ("openai"); `isEnabled()` is true
+    iff a non-empty (trimmed) token was supplied.
+- Registered `src/ai/OpenAiClient.{h,cpp}` in `CMakeLists.txt` (`CORE_SOURCES`).
+  `Qt6::Network` is already linked (added with the Claude client).
+- This is ONLY the OpenAI implementation. The Ollama client, the settings-driven
+  factory, and the chat-window wiring remain separate, still-unchecked tasks on
+  the same interface.
+- Checked off "Add OpenAI/ChatGPT AI client implementation" (Section 5
+  Implementation Tasks) and "Add OpenAI provider" in Phase 4 (Section 10).
+
+**Tests/checks run**
+- Added a `TestOpenAiClient` fixture in `tests/test_main.cpp` (registered in
+  `main()` after `TestClaudeAiClient`, with the `ai/OpenAiClient.h` include),
+  mirroring the Claude tests: `providerId()`/`isEnabled()` gate (empty + blank
+  tokens disabled), graceful no-network failure when not configured, the
+  request-body shape (model, max_tokens, system folded into a leading
+  `{role:"system"}` message, then user/assistant turns), system message omitted
+  when there is no prompt/context, success parsing from `choices[0].message.content`,
+  API-error surfacing (message + status code, empty text), and transport-error
+  fallback. The real network call stays verified-by-inspection — the static
+  helpers cover the wire format.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (4.85s). No commit (this
+  directory is not a git repository).
+
+**What remains (Section 5)**
+- Next unchecked: Ollama client implementation, the settings-driven AI client
+  factory, error handling + token masking, and tests.
+- Remaining PRD sections 6–9.
+
+## 2026-06-18 — Ollama AI client implementation (Section 5)
+
+**What changed**
+- Added `OllamaAiClient` (`src/ai/OllamaAiClient.h` / `.cpp`), the local Ollama
+  implementation of the provider-agnostic `AiClient` interface, modelled on
+  `OpenAiClient`. It speaks the Ollama chat REST API over Qt Network:
+  `POST <baseUrl>/api/chat` with `content-type: application/json` and body
+  `{ "model", "messages":[{role,content}], "stream": false }`. Default base URL
+  `http://localhost:11434`, 60s timeout.
+  - Like OpenAI (and unlike Claude's top-level `system` field), Ollama carries
+    the system prompt as a leading `{role:"system"}` message.
+    `buildRequestBody()` folds systemPrompt + workspaceContext +
+    selectedDocumentContext (newline-joined, in that order) into that leading
+    message; nothing is prepended when all three are empty. `"stream": false` is
+    always sent so the reply arrives as a single JSON object.
+  - `chatEndpoint()` joins the base URL and `/api/chat`, tolerating (and
+    trimming) a trailing slash / surrounding whitespace.
+  - `parseHttpResponse()` returns success from `message.content`, surfaces the
+    API `{"error":"..."}` shape (message + status code), and falls back to a
+    generic message on transport/parse failure.
+  - `sendMessage()` is synchronous and never throws (same local `QEventLoop` +
+    single-shot `QTimer` pattern as the other clients). Ollama is LOCAL and uses
+    NO API token, so `isEnabled()` is true iff a non-empty base URL AND model
+    were supplied; a client missing either fails gracefully without touching the
+    network. Nothing secret is ever sent or logged.
+  - `providerId()` returns `AiProvider::Ollama` ("ollama").
+- Registered `src/ai/OllamaAiClient.{h,cpp}` in `CMakeLists.txt` (`CORE_SOURCES`).
+  `Qt6::Network` is already linked (added with the Claude client).
+- This is ONLY the Ollama implementation. The settings-driven factory and the
+  chat-window wiring remain separate, still-unchecked tasks on the same interface.
+- Checked off "Add Ollama AI client implementation" (Section 5 Implementation
+  Tasks) and "Add Ollama provider" in Phase 4 (Section 10) in PRD.md.
+
+**Tests/checks run**
+- Added a `TestOllamaAiClient` fixture in `tests/test_main.cpp` (registered in
+  `main()` after `TestOpenAiClient`, with the `ai/OllamaAiClient.h` include),
+  mirroring the OpenAI tests: `providerId()`/`isEnabled()` gate (missing URL or
+  model, or blank either, disabled), graceful no-network failure when not
+  configured, `chatEndpoint()` trailing-slash/whitespace handling, the
+  request-body shape (model, `stream:false`, system folded into a leading
+  `{role:"system"}` message, then user/assistant turns), system message omitted
+  when there is no prompt/context, success parsing from `message.content`,
+  API-error surfacing (message + status code, empty text), and transport-error
+  fallback. The real network call stays verified-by-inspection — the static
+  helpers cover the wire format.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1
+  on PATH): build succeeded, `1/1 Test #1: uml_tests ... Passed`, 100% passed
+  (3.05s). No commit (this directory is not a git repository).
+
+**What remains (Section 5)**
+- Next unchecked: the settings-driven AI client factory, error handling + token
+  masking, and tests.
+- Remaining PRD sections 6–9.
+
+## 2026-06-18 — Settings-driven AI client factory (Section 5 / Phase 4)
+
+**What changed**
+- Added `AiClientFactory` (`src/ai/AiClientFactory.h` / `.cpp`), the single place
+  that maps the on-disk `AiSettings::enabledProvider` string to a concrete
+  `AiClient` implementation, so the rest of the app only ever holds the
+  provider-agnostic `AiClient` interface and never constructs the per-provider
+  clients directly. Two overloads: `create(const Settings&)` (convenience) and
+  `create(const AiSettings&)` (does the work).
+  - `"claude"` -> `ClaudeAiClient` built with `claudeApiToken`.
+  - `"openai"` -> `OpenAiClient` built with `openAiApiToken`.
+  - `"ollama"` -> `OllamaAiClient` built with `ollamaBaseUrl` + `ollamaModel`.
+  - `"none"` or any unknown/invalid provider string -> an internal, file-local
+    `NoneAiClient` whose `providerId()` is `AiProvider::None`, `isEnabled()` is
+    false, and `sendMessage()` returns a graceful `AiResponse::failure(...)`
+    ("No AI provider is enabled...") without contacting any provider — satisfying
+    "If AI provider is `none`, attempts to send messages fail gracefully".
+  - The factory ALWAYS returns a non-null `AiClientPtr`, so callers never need a
+    null check. Whether a returned non-"none" client is actually `isEnabled()`
+    still depends on its required config (e.g. a Claude provider with an empty
+    token yields a `ClaudeAiClient` that is not enabled). No tokens are logged;
+    they are only passed through to the client constructors.
+- Registered `src/ai/AiClientFactory.{h,cpp}` in `CMakeLists.txt`
+  (`CORE_SOURCES`). The header fully documents the mapping, the always-non-null
+  contract, and the no-token-logging note.
+- Checked off "Add AI client factory that reads settings" (Section 5
+  Implementation Tasks) and "Connect AI provider to settings" (Phase 4,
+  Section 10) in PRD.md.
+
+**Tests/checks run**
+- Added a `TestAiClientFactory` fixture in `tests/test_main.cpp` (registered in
+  `main()` after `TestOllamaAiClient`, with the `ai/AiClientFactory.h` include):
+  each of the three real providers builds an enabled client of the right
+  `providerId()` (with valid config); the `"none"` provider builds a disabled
+  client whose `sendMessage()` fails gracefully with a non-empty UI-safe message
+  and empty text; an unknown provider string ("gemini") falls back to the
+  disabled `none` client; and a Claude provider with an empty token is built but
+  reports `isEnabled() == false`.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.14s). No commit (this
+  directory is not a git repository).
+
+**What remains (Section 5)**
+- Last unchecked Section 5 Implementation Tasks: "Add error handling and token
+  masking" and "Add tests or manual verification notes". (Error handling +
+  token-free failures are already implemented across the clients/factory; the
+  dedicated task box and a final tests/notes pass remain.)
+- Remaining PRD sections 6–9.
+
+## 2026-06-18 — Error handling and token masking (Section 5)
+
+**What changed**
+- Added a shared, UI-free `static QString AiClient::maskToken(text, secret)`
+  helper (inline in `src/ai/AiClient.h`). It redacts EVERY occurrence of the
+  trimmed `secret` in `text` with a fixed `"***"` marker (no part of the token is
+  preserved), and leaves the text untouched for an empty/whitespace-only secret.
+  This is a single, documented place for the PRD Section 5 security rule "Full
+  API tokens are never displayed in error messages".
+- Wired it into the token-bearing clients as defense-in-depth: `ClaudeAiClient`
+  and `OpenAiClient` `sendMessage()` now run any error message returned by
+  `parseHttpResponse()` through `maskToken(..., m_apiToken)` before returning, so
+  even if a provider error body or Qt transport error string echoed the token
+  back it can never reach the UI. Success responses carry no token and are
+  untouched. `OllamaAiClient` uses no API token, so it needs no scrub.
+- The existing error handling was already in place (every client's
+  `sendMessage()` is no-throw and returns `AiResponse::failure(...)` with a
+  token-free message for not-enabled / timeout / network / HTTP / parse errors,
+  and the factory's `NoneAiClient` fails gracefully); this task adds the explicit
+  token-masking layer and pins it with a test.
+- Checked off "Add error handling and token masking" in PRD.md (Section 5
+  Implementation Tasks).
+
+**Tests/checks run**
+- Added `TestAiClient::maskTokenRedactsEverySecretOccurrence` in
+  `tests/test_main.cpp`: a token echoed (twice) inside an error string is fully
+  redacted while the surrounding text is preserved; a padded stored secret still
+  matches the trimmed token; and an empty/whitespace-only secret is a no-op. The
+  live network masking in the clients stays verified-by-inspection (the helper is
+  applied to the `parseHttpResponse()` error path in both `sendMessage()`s).
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (2.99s). No commit (this
+  directory is not a git repository).
+
+**What remains (Section 5)**
+- Last unchecked Section 5 Implementation Task: "Add tests or manual verification
+  notes" (a final tests/notes pass; the per-client and masking tests already
+  cover most of it).
+- Remaining PRD sections 6–9.
+
+## 2026-06-18 — Section 5 final tests/notes pass; closes Section 5 (Section 5)
+
+**What changed**
+- Added `TestAiClientFactory::factoryHonoursProviderRoundTrippedThroughSettingsJson`
+  in `tests/test_main.cpp`, the final Section 5 test that fills the one genuine
+  coverage gap: every prior factory test fed an in-memory `AiSettings`, so the
+  end-to-end "Connect AI provider to settings" path (persist settings → reload →
+  factory builds the right enabled client) was untested across the on-disk JSON
+  round-trip. The new test builds a `Settings` with the Ollama provider + base
+  URL + model, serializes it via `Settings::toJson()`, parses it back with
+  `Settings::fromJson()` (asserting no error and the provider survives), then
+  `AiClientFactory::create(reloaded)` and asserts the resulting client is the
+  Ollama provider and `isEnabled()`. This ties Section 4 (settings persistence)
+  and Section 5 (settings-driven factory) together.
+- No production-code change — the factory/settings behavior was already in place;
+  this test guards the persisted-settings → client path against regression. This
+  checks off the final Section 5 Implementation Task ("Add tests or manual
+  verification notes"), completing all of Section 5's Implementation Tasks.
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.02s). No commit (this
+  directory is not a git repository).
+
+**What remains**
+- All Section 5 Implementation Tasks are now checked. Several Section 5
+  Acceptance-Criteria boxes remain unchecked (e.g. the per-provider
+  "implemented behind the interface" criteria, graceful-`none` handling) —
+  effectively satisfied by the implemented clients/factory/masking but left for a
+  dedicated acceptance-criteria pass.
+- Remaining PRD sections 6–9 (chat window, structured responses, snapshots,
+  natural-language prompts).
+
+## 2026-06-18 — Chat panel UI at the bottom of the workspace (Section 6)
+
+**What changed**
+- Added a `ChatPanel` widget (`src/widgets/ChatPanel.h` / `.cpp`), the structural
+  shell of PRD Section 6's AI chat window. This first version is purely the
+  bottom-strip container: a header bar with an "AI Chat" title label and a
+  content-area placeholder (exposed via `contentLayout()`) where later Section 6
+  tasks add the message list and input box. It holds NO chat state, message
+  model, or provider wiring yet — minimise/expand, message rendering, the input
+  box, action logging, and revert are each separate, still-unchecked tasks. The
+  panel is kept to a modest height (100–180px) so it doesn't crowd the canvas.
+- Wired it into `MainWindow::setupEditorPage()` (`src/MainWindow.cpp`): the editor
+  page's vertical layout now stacks the QTabWidget on top, the ToolBar below it,
+  and the `ChatPanel` pinned to the very bottom of the workspace. Added the
+  `m_chatPanel` member (forward-declared in `MainWindow.h`, initialized to
+  nullptr in the ctor init list, constructed in `setupEditorPage`), the
+  `widgets/ChatPanel.h` include, and updated the MainWindow class-comment
+  layout description.
+- Registered `src/widgets/ChatPanel.{h,cpp}` in `CMakeLists.txt` (`CORE_SOURCES`).
+- Checked off "Add chat panel UI at the bottom of the workspace" in PRD.md
+  (Section 6 Implementation Tasks). Left the Phase 5 "Add minimisable bottom
+  chat panel" box unchecked because minimise/expand is a separate task.
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.19s). No commit (this
+  directory is not a git repository).
+- The panel is a GUI container with no testable behavior yet, so verified by
+  inspection: the editor page now shows the "AI Chat" panel along the bottom
+  below the tool selection bar.
+
+**What remains (Section 6)**
+- Still unchecked: minimise/expand behavior, chat message model, action log
+  message model, message rendering, message input box, wiring sending to the AI
+  provider interface, action logging, workspace snapshots, and revert-to-message.
+  The `ChatPanel` shell and its `contentLayout()` are in place for those tasks to
+  build on.
+- Remaining PRD sections 7–9.
+
+## 2026-06-18 — Chat panel minimise/expand behavior (Section 6)
+
+**What changed**
+- Added minimise/expand to `ChatPanel` (`src/widgets/ChatPanel.h` / `.cpp`). The
+  header bar now carries a `QToolButton` at its right edge whose arrow indicates
+  the action (down-arrow "Minimise chat" when expanded, up-arrow "Expand chat"
+  when minimised). Clicking it toggles the panel.
+- New public API: `isMinimised()` accessor, a `setMinimised(bool)` slot, a
+  `toggleMinimised()` convenience slot, and a `minimisedChanged(bool)` signal.
+  `setMinimised()` hides/shows the content area (the placeholder where later
+  Section 6 tasks add the message list/input box) and clamps the panel height —
+  collapsing to the header strip's natural height when minimised and restoring
+  the 100–180px expanded range otherwise. It is a no-op (no signal) when already
+  in the requested state, and emits `minimisedChanged` only on a real change.
+- Updated the `ChatPanel` header class doc to describe the toggle button and the
+  new accessor/slots/signal. The panel is self-contained, so no MainWindow wiring
+  was needed beyond the existing placement.
+- Checked off "Add minimise/expand behavior" (Section 6 Implementation Tasks) and
+  the "Chat window can be minimised." / "Chat window can be expanded." acceptance
+  criteria in PRD.md.
+
+**Tests/checks run**
+- Added a `TestChatPanel` fixture in `tests/test_main.cpp` (registered in
+  `main()` after `TestAiClientFactory`, with the `widgets/ChatPanel.h` include):
+  asserts the panel starts expanded; that `setMinimised(true/false)` hides/shows
+  the content area (checked via `isHidden()`, since `isVisible()` is false while
+  the never-shown panel has no shown ancestor) and emits `minimisedChanged` with
+  the right bool; that setting the same state is a no-op (no signal); and that
+  `toggleMinimised()` flips the state and emits each time.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.42s). No commit (this
+  directory is not a git repository).
+
+**What remains (Section 6)**
+- Still unchecked: chat message model, action log message model, message
+  rendering, message input box, wiring sending to the AI provider interface,
+  action logging, workspace snapshots, and revert-to-message.
+- Remaining PRD sections 7–9.
+
+## 2026-06-18 — Chat message model (Section 6)
+
+**What changed**
+- Added `ChatMessage` (`src/widgets/ChatMessage.h`), the data model for a single
+  entry in the `ChatPanel` message list (PRD Section 6). Header-only pure data
+  struct (mirrors the `AiTypes.h` style): a `ChatMessageSender` enum
+  (`User`/`Ai`/`System`), the message `text`, and a `timestamp` (PRD: "Each chat
+  message/action has a timestamp"). Factory helpers `user()`/`ai()`/`system()`
+  default the timestamp to the current local time but accept an explicit
+  `QDateTime` for deterministic tests / restored history. Rendering helpers:
+  `senderLabel()` ("You"/"AI"/"System") and `formattedTime()` (24-hour `HH:mm`,
+  empty when the timestamp is invalid).
+- Intentionally scoped to user/AI/system text messages only — logged user
+  ACTIONS get their own model in the next Section 6 task ("Add action log message
+  model"); the panel will later render both kinds in one timeline. No production
+  wiring yet (no `.cpp`, no `CMakeLists` change): this is just the model type that
+  the message-rendering / input / AI-wiring tasks build on.
+- Checked off "Add chat message model." in PRD.md (Section 6 Implementation
+  Tasks).
+
+**Tests/checks run**
+- Added a `TestChatMessage` fixture in `tests/test_main.cpp` (registered in
+  `main()` after `TestChatPanel`, with the `widgets/ChatMessage.h` include):
+  asserts the factories set sender/text/timestamp; `senderLabel()` matches the
+  sender; `formattedTime()` yields 24-hour `HH:mm`; an invalid (default) timestamp
+  formats to an empty string; and a factory call without a timestamp stamps a
+  valid current time.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.42s). No commit (this
+  directory is not a git repository).
+
+**What remains (Section 6)**
+- Still unchecked: action log message model, message rendering, message input
+  box, wiring sending to the AI provider interface, action logging, workspace
+  snapshots, and revert-to-message.
+- Remaining PRD sections 7–9.
+
+## 2026-06-18 — Action log message model (Section 6)
+
+**What changed**
+- Added `ActionLogMessage` (`src/widgets/ActionLogMessage.h`), the data model for
+  a single LOGGED USER ACTION in the `ChatPanel` timeline (PRD Section 6, "Logged
+  Actions"). Header-only pure data struct (mirrors `ChatMessage.h`): an
+  `ActionLogType` enum covering every action the PRD lists — `CreatedDocument`,
+  `SavedDocument`, `AddedElement`, `EditedElement`, `DeletedElement`,
+  `MovedElement`, `CreatedTechStackDiagram`, `SelectedTechnology`,
+  `DeselectedTechnology`, `AppliedAiDiff`, `RevertedWorkspace` — plus an optional
+  `detail` string (element/document/technology name) and a `timestamp` (PRD:
+  "Each chat message/action has a timestamp").
+- Per-action factory helpers (`addedElement("Dog")`, `selectedTechnology("react")`,
+  …) default the timestamp to the current local time but accept an explicit
+  `QDateTime` for deterministic tests / restored history. Rendering helpers:
+  `typeLabel()` (short fixed label per kind), `description()` (label plus the
+  detail in quotes when present, e.g. `Added element "Dog"`), and
+  `formattedTime()` (24-hour `HH:mm`, empty when invalid — same contract as
+  `ChatMessage`).
+- Kept deliberately separate from `ChatMessage` so the panel can style action
+  entries differently (an activity line vs. a chat bubble) while ordering both
+  kinds by timestamp in one timeline. No production wiring yet (no `.cpp`, no
+  `CMakeLists` change, header-only like `ChatMessage.h`): this is just the model
+  the later rendering / action-logging tasks build on.
+- Checked off "Add action log message model." in PRD.md (Section 6
+  Implementation Tasks).
+
+**Tests/checks run**
+- Added a `TestActionLogMessage` fixture in `tests/test_main.cpp` (registered in
+  `main()` after `TestChatMessage`, with the `widgets/ActionLogMessage.h`
+  include): asserts the factories set type/detail/timestamp; `typeLabel()` matches
+  each of the eleven action kinds; `description()` appends a quoted detail when
+  present and is label-only when absent; `formattedTime()` yields 24-hour `HH:mm`
+  and is empty for an invalid (default) timestamp; and a factory call without a
+  timestamp stamps a valid current time.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.71s). No commit (this
+  directory is not a git repository).
+
+**What remains (Section 6)**
+- Still unchecked: message rendering, message input box, wiring sending to the AI
+  provider interface, action logging, workspace snapshots, and revert-to-message.
+  The `ChatMessage` + `ActionLogMessage` models are now both in place for the
+  rendering task to consume.
+- Remaining PRD sections 7–9.
+
+## 2026-06-18 — Message rendering in the chat panel (Section 6)
+
+**What changed**
+- `ChatPanel` (`src/widgets/ChatPanel.h` / `.cpp`) now renders the chat timeline.
+  The content area gained a scrollable message list: a `QScrollArea` over a
+  top-aligned `QVBoxLayout` (trailing stretch keeps the first entries at the top
+  so new ones grow downward). The `contentLayout()` is still exposed so the
+  remaining input-box task can add the input below the list.
+- New public API:
+  - `addChatMessage(const ChatMessage&)` — appends a chat entry rendered as a
+    bold sender heading ("You"/"AI"/"System") + `· HH:mm` time, then the wrapped
+    message body.
+  - `addActionLog(const ActionLogMessage&)` — appends a logged user action as a
+    lighter, italic grey activity line (its `description()` + time).
+  - `clearMessages()` — removes every rendered entry (keeps the trailing
+    stretch; minimise state untouched).
+  - `messageCount()` / `messageTextAt(int)` — expose the rendered list (count and
+    each entry's plain text) for tests/inspection; out-of-range returns empty.
+  - A private `appendEntry()` helper inserts the label before the stretch, records
+    its plain text, and `QTimer::singleShot(0, …)` scrolls the viewport to the
+    newest entry after layout settles.
+- All message/action text is rendered via `toHtmlEscaped()` so user/AI content can
+  never inject markup into the rich-text labels. Entries keep insertion order.
+- Updated the `ChatPanel` header class doc + per-method docs to describe the
+  message list and rendering contract. Added `<QStringList>`, `ChatMessage.h`,
+  `ActionLogMessage.h` includes to the header and `<QScrollArea>`/`<QScrollBar>`/
+  `<QTimer>` to the `.cpp`.
+- Checked off "Add message rendering" in PRD.md (Section 6 Implementation Tasks).
+
+**Tests/checks run**
+- Added three slots to `TestChatPanel` in `tests/test_main.cpp`:
+  `rendersChatMessagesAndActionsInOrder` (mixed chat + action entries keep order;
+  rendered text contains the sender label, body, `HH:mm` time, and the action
+  description), `clearMessagesEmptiesTheList` (count returns to 0,
+  `messageTextAt` empty after clear), and `messageTextAtOutOfRangeIsEmpty`.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.45s). No commit (this
+  directory is not a git repository).
+
+**What remains (Section 6)**
+- Still unchecked: message input box, wiring sending to the AI provider interface,
+  action logging, workspace snapshots, and revert-to-message. The rendering API
+  (`addChatMessage`/`addActionLog`) is now in place for the input/AI-wiring/
+  action-logging tasks to feed.
+- Remaining PRD sections 7–9.
+
+## 2026-06-18 — Message input box in the chat panel (Section 6)
+
+**What changed**
+- Added a message input box to `ChatPanel` (`src/widgets/ChatPanel.h` / `.cpp`):
+  a single-line `QLineEdit` (placeholder "Type a message…") plus a "Send"
+  `QPushButton`, laid out in a horizontal row appended below the scrollable
+  message list via the existing `contentLayout()`. The input lives in the content
+  area, so it is hidden along with the list when the panel is minimised.
+- New public API:
+  - `inputText()` / `setInputText()` — read/set the field's raw text (the setter
+    is also handy for tests / restoring a draft).
+  - `sendCurrentMessage()` (public slot) — trims the field; if non-empty it
+    clears the field and emits the new `messageSubmitted(const QString& text)`
+    signal with the trimmed text; an empty/whitespace-only field is a no-op (no
+    signal, field left untouched).
+  - `messageSubmitted(text)` signal — the submit hook a later Section 6 task will
+    connect to the AI provider interface and to appending the message to the
+    timeline. This task is ONLY the input box + submit signal; no AI wiring and no
+    auto-append to the chat list yet.
+- Both Enter in the field (`QLineEdit::returnPressed`) and the Send button
+  (`QPushButton::clicked`) invoke `sendCurrentMessage()`.
+- Updated the `ChatPanel` header class doc + per-method docs to describe the input
+  box, the submit contract (trim, ignore empty, clear on success), and the new
+  signal; added the `QLineEdit`/`QPushButton` forward decls + includes.
+- Checked off "Add message input box." in PRD.md (Section 6 Implementation Tasks).
+
+**Tests/checks run**
+- Added two slots to `TestChatPanel` in `tests/test_main.cpp`:
+  `sendCurrentMessageEmitsTrimmedAndClears` (a field with surrounding whitespace
+  emits `messageSubmitted` once with the trimmed text and the field is cleared)
+  and `sendCurrentMessageIgnoresEmptyOrWhitespace` (empty and whitespace-only
+  fields emit nothing and a whitespace-only field is left untouched).
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.49s). No commit (this
+  directory is not a git repository).
+
+**What remains (Section 6)**
+- Still unchecked: wiring message sending to the AI provider interface, action
+  logging, workspace snapshots, and revert-to-message. The `messageSubmitted`
+  signal is now in place for the AI-wiring task to consume.
+- Remaining PRD sections 7–9.
+
+## 2026-06-18 — Wire chat message sending to the AI provider interface (Section 6)
+
+**What changed**
+- Connected the `ChatPanel::messageSubmitted(text)` signal to a new
+  `MainWindow::onChatMessageSubmitted(text)` slot (`src/MainWindow.h` /
+  `src/MainWindow.cpp`), so submitting a chat message (Enter or Send) now drives
+  the AI provider interface instead of dead-ending at the signal.
+- The slot: (1) echoes the user's message into the timeline via
+  `m_chatPanel->addChatMessage(ChatMessage::user(text))`; (2) builds an
+  `AiClient` for the provider configured in settings through
+  `AiClientFactory::create(Settings::loadOrCreateDefaults())` — the rest of the
+  app never touches Claude/OpenAI/Ollama directly; (3) if the client is null or
+  `!isEnabled()` (provider `none` or missing token/URL), appends a `System`
+  message telling the user to configure a provider in Settings; (4) otherwise
+  sends a single-turn `AiRequest` (one user message) and appends the reply as an
+  `AI` entry on success, or a `System` "AI error: …" entry on failure. The error
+  text is the client's already-masked, token-free `AiResponse::error.message`, so
+  no token can reach the UI.
+- The connection is made in `setupConnections()` (guarded by `m_chatPanel`),
+  which runs after `setupEditorPage()` constructs the panel.
+- Added `ai/AiClientFactory.h`, `ai/AiClient.h`, `ai/AiTypes.h` includes to
+  `src/MainWindow.cpp`. Documented the new slot in `src/MainWindow.h` and updated
+  the `ChatPanel` header class doc (the panel stays AI-agnostic; MainWindow owns
+  the wiring). Checked off "Wire message sending to the AI provider interface"
+  (Section 6) and "Connect chat input to AI interface" (Phase 5) in PRD.md.
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.46s). No commit (this
+  directory is not a git repository).
+- The signal/slot wiring drives a live network call through `AiClient`, so it is
+  verified by inspection rather than an automated test (the AI clients are
+  already unit-tested behind the interface, and a real send needs a configured
+  provider/network): submitting a message echoes the user entry; an unconfigured
+  provider shows the System "not configured" notice; a configured provider's
+  reply/error is appended as an AI/System entry.
+
+**What remains (Section 6)**
+- Still unchecked: log important user actions to chat, add workspace snapshots
+  after each message/action, add revert-to-message behavior, and Section 6
+  tests/verification notes.
+- Remaining PRD sections 7–9.
+
+## 2026-06-18 — Log important user actions to chat (Section 6)
+
+**What changed**
+- Added a small `MainWindow::logAction(const ActionLogMessage&)` private helper
+  (`src/MainWindow.h` / `src/MainWindow.cpp`) that forwards an action to the chat
+  timeline via `m_chatPanel->addActionLog(...)`, no-op when the panel doesn't
+  exist yet. It is the single funnel for PRD Section 6's "Logged Actions", using
+  the `ActionLogMessage` factories.
+- Wired it into the existing action sites so important workspace events now appear
+  in the chat alongside messages:
+  - `newDiagram()` — `createdTechStackDiagram(type)` for a tech stack board, else
+    `createdDocument(type)`.
+  - `saveDiagram()` and `saveAsDiagram()` — `savedDocument(fileName)` on a
+    successful save.
+  - `onComponentRequested()` and `onComponentDropped()` — `addedElement(name)`
+    after a UML element is created (palette click and drag-drop paths).
+  - `onTechnologyToggled()` — `selectedTechnology(name)` when a logo is added and
+    `deselectedTechnology(name)` when one is removed (falls back to the tech id
+    when the component has no name).
+- Added `#include "widgets/ActionLogMessage.h"` to `src/MainWindow.h` (the slot
+  signature needs the full type; `ActionLogMessage` was previously only reachable
+  transitively through `ChatPanel.h` in the `.cpp`). Documented the new helper in
+  the header.
+- This task deliberately covers the create/save/add/select-technology actions that
+  already have clean, single call sites. Edited/deleted/moved-element logging is
+  left for the same code paths as they gain dedicated hooks; applied-AI-diff and
+  reverted-workspace logging belong to the still-unchecked Sections 7–8 tasks.
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.30s). (First build failed —
+  `ActionLogMessage` was an incomplete type in `MainWindow.h`; fixed by adding the
+  include.) No commit (this directory is not a git repository).
+- The logging fires from live MainWindow slots (menu/dialog/palette interactions),
+  so it is verified by inspection: each action site now calls `logAction(...)`, and
+  `ChatPanel::addActionLog` rendering is already pinned by
+  `TestChatPanel::rendersChatMessagesAndActionsInOrder`.
+
+**What remains (Section 6)**
+- Still unchecked: add workspace snapshots after each message/action, add
+  revert-to-message behavior, and Section 6 tests/verification notes.
+- Remaining PRD sections 7–9.
+
+## 2026-06-18 — Workspace snapshots after each message/action (Section 6)
+
+**What changed**
+- `ChatPanel` (`src/widgets/ChatPanel.h` / `.cpp`) now stores an opaque workspace
+  snapshot alongside each timeline entry. `addChatMessage()` and `addActionLog()`
+  gained an optional `const QString& snapshot = QString()` parameter; a new
+  parallel `QStringList m_snapshots` (kept in lockstep with `m_messageTexts` via
+  `appendEntry()`, which now takes the snapshot) records it, and a new
+  `snapshotAt(int)` accessor returns the snapshot for an entry (empty for an
+  out-of-range index or an entry added without one). `clearMessages()` clears the
+  snapshots too. The snapshot is not displayed — it is the serialized canvas state
+  captured immediately after the entry, intended for the still-unchecked
+  revert-to-message task (PRD Section 6/8).
+- `MainWindow` (`src/MainWindow.h` / `.cpp`) gained a `captureWorkspaceSnapshot()`
+  helper that returns `DiagramSerializer::serialize(currentCanvas())` (empty when
+  no diagram tab is active; no side effects on the canvas — no modified-flag
+  change, no I/O). Every chat-timeline write now passes a fresh snapshot:
+  `logAction()` (the single funnel for logged user actions) and all four
+  `addChatMessage()` calls in `onChatMessageSubmitted()` (user echo, "not
+  configured" system notice, AI error, AI reply).
+- Updated the `ChatPanel` header docs (the two add methods, `snapshotAt()`,
+  `appendEntry()`, the new member) and the `MainWindow` header doc for the new
+  helper. Checked off "Add workspace snapshots after each message/action" in
+  PRD.md (Section 6 Implementation Tasks).
+
+**Tests/checks run**
+- Added `TestChatPanel::snapshotsAreStoredPerEntryAndClearWithMessages` in
+  `tests/test_main.cpp`: asserts a snapshot passed to `addChatMessage`/
+  `addActionLog` is returned by `snapshotAt()` at the matching index, an entry
+  added without a snapshot returns empty, out-of-range indices return empty (no
+  crash), and `clearMessages()` drops the snapshots. The MainWindow capture/wiring
+  drives the live canvas serializer, so it stays verified-by-inspection (the
+  serializer itself is already unit-tested).
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.54s). No commit (this
+  directory is not a git repository).
+
+**What remains (Section 6)**
+- Still unchecked: add revert-to-message behavior (the next task — it consumes the
+  new `ChatPanel::snapshotAt()` to restore a selected message's snapshot via
+  `DiagramSerializer::deserialize`), and the final Section 6 tests/verification
+  notes.
+- Remaining PRD sections 7–9.
+
+## 2026-06-18 — Revert-to-message behavior (Section 6)
+
+**What changed**
+- Added `DiagramCanvas::restoreFromSnapshot(const QString& snapshot)`
+  (`src/DiagramCanvas.h` / `.cpp`), the public entry point for jumping the canvas
+  to an arbitrary serialized snapshot (the `DiagramSerializer::serialize()` form
+  captured in the chat timeline). It reuses the private `restoreSnapshot()`
+  (clear + deserialize, suppressing history commits), then `setModified(true)` and
+  `commitUndoState()` so the revert reflects on disk-state and is itself undoable.
+  A no-op when the snapshot string is empty. Distinct from `undo()`/`redo()`,
+  which only step through existing history.
+- `ChatPanel` (`src/widgets/ChatPanel.h` / `.cpp`) now lets the user pick a
+  timeline entry to revert to: each rendered entry carries its index in a
+  `chatEntryIndex` dynamic property, shows a pointing-hand cursor + "Double-click
+  to revert…" tooltip, and is watched by a new `eventFilter()` override that turns
+  a double-click into `requestRevert(index)`. New public slot `requestRevert(int)`
+  validates the index and emits the new `revertRequested(int)` signal (out-of-range
+  is a no-op). The panel stays state-agnostic — it only signals the request.
+- Wired `ChatPanel::revertRequested` to a new
+  `MainWindow::onChatRevertRequested(int)` slot (`src/MainWindow.h` / `.cpp`) in
+  `setupConnections()`: it reads `m_chatPanel->snapshotAt(index)`, restores it into
+  the current canvas via `restoreFromSnapshot`, and logs a
+  `ActionLogMessage::revertedWorkspace()` action (which appends a fresh snapshot of
+  the now-restored canvas) so "reverting logs a new action in the chat". No-op when
+  the entry has no snapshot or there is no active diagram tab. First version reverts
+  the current canvas only.
+- Updated the header docs: `ChatPanel` class doc + the new slot/signal/eventFilter,
+  `DiagramCanvas::restoreFromSnapshot`, and the `MainWindow::onChatRevertRequested`
+  slot. Checked off "Add revert-to-message behavior." in PRD.md (Section 6).
+
+**Tests/checks run**
+- Added `TestChatPanel::requestRevertEmitsForValidIndexOnly` in
+  `tests/test_main.cpp` (QSignalSpy): a valid index emits `revertRequested` once
+  with that index; out-of-range indices (-1, 99) emit nothing and don't crash.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (4.07s). No commit (this
+  directory is not a git repository).
+- The double-click → revert path runs through the live MainWindow canvas, so the
+  end-to-end restore is verified by inspection (the canvas restore reuses the
+  already-tested serialize/deserialize undo machinery): double-clicking a timeline
+  entry restores that entry's snapshot into the canvas and logs a "Reverted
+  workspace" action.
+
+**What remains (Section 6)**
+- Last unchecked Section 6 Implementation Task: "Add tests or manual verification
+  notes" (largely satisfied by the per-task tests above; left for its own task).
+  Several Section 6 acceptance-criteria boxes (select a previous message, revert,
+  reverting updates the canvas / logs an action) are now satisfied by this change
+  but left for a dedicated acceptance-criteria pass.
+- Remaining PRD sections 7–9.
+
+## 2026-06-18 — Section 6 tests/verification: mixed-sender timeline + timestamps (Section 6)
+
+**What changed**
+- Added `TestChatPanel::timelineShowsAllSendersAndActionWithTimestamps` in
+  `tests/test_main.cpp`, the dedicated test that closes Section 6's last
+  Implementation Task ("Add tests or manual verification notes"). The earlier
+  per-feature tests cover minimise/expand, render order, clear, send, snapshots
+  and revert individually; this one pins the Section 6 acceptance criteria that
+  span them, end-to-end on the rendered panel:
+  - User, AI, and System chat messages plus a logged user action all appear in
+    one chronological timeline (`messageCount() == 4`, order preserved) — backing
+    "User messages appear in the chat", "AI messages appear in the chat", and
+    "User actions are logged in the chat".
+  - Each of the four entries renders its own `HH:mm` timestamp (`09:01`–`09:04`)
+    alongside the sender label/description and body — backing "Each chat
+    message/action has a timestamp".
+- No production-code change — the panel rendering was already in place; this test
+  guards the combined behavior against regression. This checks off the final
+  Section 6 Implementation Task, completing all of Section 6's Implementation
+  Tasks.
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.21s). No commit (this
+  directory is not a git repository).
+
+**What remains**
+- All Section 6 Implementation Tasks are now checked. Some Section 6
+  acceptance-criteria boxes (chat window at the bottom of the screen, type/send,
+  messages/actions appear, timestamps, select/revert) are effectively satisfied
+  by the implemented panel + this test but their checkboxes are left for a
+  dedicated acceptance-criteria pass.
+- Remaining PRD sections 7–9 (structured AI responses, snapshots/revert
+  model, natural-language UML prompts).
+
+## 2026-06-18 — Structured AI system prompt (Section 7)
+
+**What changed**
+- Added `StructuredAiPrompt` (`src/ai/StructuredAiPrompt.h` / `.cpp`), the single
+  source of truth for the system prompt that instructs the enabled AI provider to
+  reply with STRUCTURED JSON (PRD Section 7) instead of free-form prose.
+  `StructuredAiPrompt::systemPrompt()` returns the prompt verbatim from the PRD:
+  JSON-only / no-Markdown instruction, the `{message, operations, warnings,
+  summary}` schema, and the rules (user-facing text only in `message`, file
+  changes only in `operations`, relative paths, small focused changes, no
+  unrequested edits, valid unified diffs for patches, and natural-language-from-UML
+  unless the raw-UML setting is enabled). The text is deterministic so it is
+  unit-testable.
+- The header documents the schema, the supported operation `type` values
+  (`replace_file`, `patch_file`, `create_file`, `delete_file`,
+  `update_workspace_document`), and that the rest of the app should obtain the
+  prompt here and place it in `AiRequest::systemPrompt` rather than inlining a copy.
+- Registered `src/ai/StructuredAiPrompt.{h,cpp}` in `CMakeLists.txt`
+  (`CORE_SOURCES`).
+- This task ONLY introduces the prompt text. Wiring it into the live chat
+  `AiRequest`, defining the structured response types, and parsing/validating/
+  applying the JSON reply are the separate, still-unchecked Section 7 tasks — so
+  `onChatMessageSubmitted()` is intentionally left untouched (it would otherwise
+  surface raw JSON in chat before the parsing/display tasks land).
+- Checked off "Add the structured AI system prompt" (Section 7 Implementation
+  Tasks) and the matching Phase 6 "Add structured AI system prompt" in PRD.md.
+
+**Tests/checks run**
+- Added a `TestStructuredAiPrompt` fixture in `tests/test_main.cpp` (registered in
+  `main()`): asserts the prompt is non-empty and deterministic (same value every
+  call), demands JSON-only with no Markdown wrapping and names all four schema
+  fields, and covers the key rules (relative paths, valid unified diff,
+  natural-language/raw-UML).
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.47s). No commit (this
+  directory is not a git repository).
+
+**What remains (Section 7)**
+- Next unchecked: add structured AI response types, JSON parsing + validation,
+  invalid-response handling, operation application (replace/create/delete/patch
+  file + update_workspace_document), displaying the user-facing `message` in chat,
+  and logging applied operations.
+- Remaining PRD sections 8–9.
+
+## 2026-06-18 — Structured AI response types (Section 7)
+
+**What changed**
+- Added `src/ai/StructuredAiResponse.h`, the pure value types backing a parsed
+  structured AI reply (PRD Section 7). It mirrors the JSON schema the
+  structured-response system prompt asks the model to emit:
+  - `AiOperationKind` namespace — the five supported operation `type` strings
+    (`replace_file`, `patch_file`, `create_file`, `delete_file`,
+    `update_workspace_document`) as the exact on-the-wire names, plus an
+    `isSupported(kind)` helper.
+  - `AiOperation` struct — `type` / `path` / `content`, with an `isSupported()`
+    convenience and header docs spelling out which fields matter per type
+    (content is a full file for replace/create/update, a unified diff for
+    `patch_file`, ignored for `delete_file`; paths are always relative).
+  - `StructuredAiResponse` struct — `message` (the only field shown in chat),
+    `operations[]`, `warnings[]`, `summary`, plus `hasOperations()`/
+    `hasWarnings()`.
+- Registered the header in `CMakeLists.txt` (`CORE_SOURCES`) alongside the other
+  `src/ai/` files. Header-only, matching `AiTypes.h`'s style.
+- This task is types ONLY: JSON parsing/validation, invalid-response handling,
+  and operation application are the separate, still-unchecked Section 7 tasks
+  that build on these types. The header documents that boundary explicitly.
+
+**Tests/checks run**
+- Added `TestStructuredAiResponse` in `tests/test_main.cpp` (registered in
+  `main()`, include added): asserts the five operation-kind strings match the
+  PRD names, `isSupported()` recognises known kinds and rejects unknown/empty
+  ones (both the namespace helper and `AiOperation::isSupported()`), a
+  default-constructed response is empty, and a populated response carries its
+  message/operations/warnings/summary intact.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.79s). No commit (this
+  directory is not a git repository).
+
+**What remains (Section 7)**
+- Next unchecked: "Add JSON parsing and validation" (parse a model reply into a
+  `StructuredAiResponse`, rejecting malformed JSON), then invalid-response
+  handling, operation application (`replace_file`/`create_file`/`delete_file`/
+  `patch_file`/`update_workspace_document`), displaying the `message` in chat,
+  and logging applied operations.
+- Remaining PRD sections 8–9.
+
+## 2026-06-18 — Structured AI JSON parsing and validation (Section 7)
+
+**What changed**
+- Added `StructuredAiResponseParser` (`src/ai/StructuredAiResponseParser.h` /
+  `.cpp`), the step that turns a model's raw reply text into a validated
+  `StructuredAiResponse` (PRD Section 7). `parse(raw, &out, &error)` returns true
+  on success and false (with a human-readable `*error`, never a crash) on failure.
+- Parsing is defensive: a single surrounding Markdown ```` ```json … ``` ````
+  fence is stripped before parsing (models sometimes fence JSON despite being told
+  not to). On success it fills `message` (optional string), `summary` (optional
+  string), `warnings` (string array; non-string entries skipped), and `operations`.
+- Validation rejects, with a clear error: empty input, invalid JSON, a non-object
+  root, a non-array `operations`/`warnings`, an operation that is not an object,
+  an operation with an empty or unsupported `type` (must be one of the five
+  `AiOperationKind` values), an operation missing its required `path`, and a
+  non-`delete_file` operation missing `content`. `delete_file` needs no content.
+- The header documents the parse contract, the fence-stripping behaviour, and the
+  parse/validate-only boundary (it does NOT apply operations or do file I/O —
+  those are later Section 7 tasks). Registered both files in `CMakeLists.txt`
+  (`CORE_SOURCES`).
+- Checked off "Add JSON parsing and validation" (Section 7 Implementation Tasks)
+  in PRD.md.
+
+**Tests/checks run**
+- Added `TestStructuredAiResponseParser` in `tests/test_main.cpp` (include +
+  `main()` registration): a well-formed reply round-trips (message/summary/
+  warnings + two ops including a content-less `delete_file`); empty `operations`
+  is valid; a Markdown-fenced reply parses; and each failure mode returns false
+  with a non-empty error — invalid JSON, empty input, non-object root, unsupported
+  op type, op missing path, non-delete op missing content, and `operations` not an
+  array.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.46s). No commit (this
+  directory is not a git repository).
+
+**What remains (Section 7)**
+- Next unchecked: "Add handling for invalid responses" (surface the parser's
+  error in chat without crashing), then operation application
+  (`replace_file`/`create_file`/`delete_file`/`patch_file`/
+  `update_workspace_document`), displaying the `message` in chat, and logging
+  applied operations.
+- Remaining PRD sections 8–9.
+
+## 2026-06-18 — Handling for invalid AI responses (Section 7)
+
+**What changed**
+- Wired `StructuredAiResponseParser` into the live chat flow in
+  `MainWindow::onChatMessageSubmitted()` (`src/MainWindow.cpp`). Previously, on a
+  successful provider reply the slot echoed `response.rawText` straight into the
+  chat as an "AI" entry. It now first parses/validates that raw text as the
+  structured JSON the system prompt requests:
+  - On a provider transport/API error the existing UI-safe "AI error: …" System
+    entry is shown and the slot returns early (refactored to an early-return).
+  - On a successful reply, `StructuredAiResponseParser::parse()` runs. If it
+    returns false, the parser's human-readable reason is surfaced as a System
+    entry — `"AI returned an invalid response: <reason>"` — instead of crashing or
+    dumping malformed JSON into the chat as if it were a reply. This backs PRD
+    Section 7's "Invalid JSON is shown as an error without crashing."
+  - On a valid parse the raw text is still echoed as an "AI" entry for now;
+    displaying only the user-facing `message` field and applying operations are
+    the separate, still-unchecked later Section 7 tasks.
+- Added `#include "ai/StructuredAiResponseParser.h"` and
+  `#include "ai/StructuredAiResponse.h"` to `src/MainWindow.cpp`.
+- Updated the `onChatMessageSubmitted` header doc in `src/MainWindow.h` to
+  describe the parse-and-validate step and the invalid-response System entry.
+- Checked off "Add handling for invalid responses" (Section 7 Implementation
+  Tasks) in PRD.md.
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.26s). No commit (this
+  directory is not a git repository).
+- The invalid-vs-valid branch decision is the parser's, which is already pinned
+  by `TestStructuredAiResponseParser` (valid replies, fenced JSON, and every
+  failure mode each return the expected result + non-empty error). The slot
+  wiring itself runs through a live `AiClient` + network event loop, so it is
+  verified by inspection: an unparseable reply routes to a System
+  "AI returned an invalid response: …" entry; a valid reply routes to an AI entry.
+
+**What remains (Section 7)**
+- Next unchecked: operation application logic and the per-type operations
+  (`replace_file`/`create_file`/`delete_file`/`patch_file`/
+  `update_workspace_document`), displaying the user-facing `message` in chat, and
+  logging applied operations.
+- Remaining PRD sections 8–9.
+
+## 2026-06-18 — Operation application logic / framework (Section 7)
+
+**What changed**
+- Added `AiOperationApplier` (`src/ai/AiOperationApplier.h` / `.cpp`), the
+  application FRAMEWORK that runs after `StructuredAiResponseParser` produces a
+  validated `StructuredAiResponse` (PRD Section 7). It owns the cross-cutting
+  concerns the per-type handlers will share, so each later task only fills in one
+  branch:
+  - `OperationOutcome` (per-op: `applied`, echoed `type`/`path`, human-readable
+    `message`) and `ApplyReport` (`outcomes` + `appliedCount()`/`failedCount()`/
+    `allApplied()`), so callers can show which changes applied and report failures
+    clearly (PRD: "Failed operations are reported clearly").
+  - `resolveSafePath(workspaceRoot, relativePath, &error)` — the path-safety gate:
+    rejects empty, absolute/drive-rooted, and workspace-escaping (`..`) paths,
+    returning the cleaned absolute path on success or empty + reason on failure.
+    Boundary comparison prevents a sibling like `<root>-evil` masquerading as
+    inside. Performs no I/O.
+  - `applyOne(op, root)` dispatches: unsupported `type` → clear failure; otherwise
+    enforces path safety, then (until the per-type tasks land) records a
+    "not yet implemented" failure rather than touching the disk. `apply(response,
+    root)` loops every operation in order, collecting one outcome each; a failed
+    op never aborts the rest and nothing throws.
+- Registered `src/ai/AiOperationApplier.{h,cpp}` in `CMakeLists.txt`
+  (`CORE_SOURCES`). The header documents the framework boundary and that the five
+  per-type handlers (`replace_file`/`create_file`/`delete_file`/`patch_file`/
+  `update_workspace_document`) are filled in by their own later Section 7 tasks —
+  so this change deliberately does NOT perform file writes/deletes yet.
+- Checked off "Add operation application logic" (Section 7 Implementation Tasks)
+  in PRD.md.
+
+**Tests/checks run**
+- Added `TestAiOperationApplier` in `tests/test_main.cpp` (include + `main()`
+  registration): `resolveSafePath` accepts a relative path inside the root and
+  rejects empty / absolute / `..`-escaping paths; `applyOne` rejects an
+  unsupported type and rejects a path escape before any I/O; `apply` returns one
+  outcome per operation with a non-empty message each (0 applied / 2 failed while
+  per-type handlers are pending), and an empty operations list is vacuously
+  `allApplied()`.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.54s). No commit (this
+  directory is not a git repository).
+
+**What remains (Section 7)**
+- Next unchecked: the per-type handlers — `replace_file`, `create_file`,
+  `delete_file`, `patch_file`, `update_workspace_document` — then displaying the
+  user-facing `message` in chat and logging applied operations.
+- Remaining PRD sections 8–9.
+
+## 2026-06-18 — Support for `replace_file` operation (Section 7)
+
+**What changed**
+- Filled in the `replace_file` branch of `AiOperationApplier::applyOne()`
+  (`src/ai/AiOperationApplier.cpp`), the first concrete per-type handler on top
+  of the framework added in the previous task. After the shared path-safety gate
+  resolves the target, `replace_file` now:
+  - requires the target to ALREADY EXIST (creating a new file is the separate,
+    still-unchecked `create_file` operation) and reports a clear failure
+    otherwise — keeping the two operations distinct as the PRD intends;
+  - rejects a directory target with a clear failure;
+  - otherwise opens the file `WriteOnly | Truncate` and overwrites it with
+    `op.content` encoded as UTF-8, reporting a failure (never crashing) if the
+    open or write fails; on success it records `applied = true` with a
+    "replaced file: <path>" message.
+  The other three remaining types (`create_file` / `delete_file` / `patch_file` /
+  `update_workspace_document`) still fall through to the "not yet implemented"
+  failure — they are their own later tasks.
+- Added `#include <QFile>` to the `.cpp` and updated the `AiOperationApplier`
+  header doc (`src/ai/AiOperationApplier.h`) to mark `replace_file` IMPLEMENTED
+  and describe its existing-file / non-directory / overwrite contract.
+- Checked off "Add support for `replace_file`" (Section 7 Implementation Tasks)
+  in PRD.md.
+
+**Tests/checks run**
+- Added two slots to `TestAiOperationApplier` in `tests/test_main.cpp`:
+  `replaceFileOverwritesExistingFile` (seeds a file, applies `replace_file`,
+  asserts `applied` and that the file now holds the new content) and
+  `replaceFileFailsWhenTargetMissing` (asserts a missing target yields a failed
+  outcome with a non-empty message and does NOT create the file). The existing
+  `applyCollectsOneOutcomePerOperation` test uses `create_file`/`delete_file`
+  (still unimplemented) so it remains valid.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.39s). No commit (this
+  directory is not a git repository).
+
+**What remains (Section 7)**
+- Next unchecked: the per-type handlers `create_file`, `delete_file`,
+  `patch_file`, `update_workspace_document`, then displaying the user-facing
+  `message` in chat and logging applied operations.
+- Remaining PRD sections 8–9.
