@@ -363,7 +363,7 @@ Suggested manifest:
 ## Acceptance Criteria
 
 * [x] A tech stack diagram page can be created/opened.
-* [ ] The page has no connection/edge tools.
+* [x] The page has no connection/edge tools.
 * [ ] The left toolbar is grouped into technology sections.
 * [x] Each technology has a checkbox.
 * [x] Selecting a technology adds its logo to the canvas.

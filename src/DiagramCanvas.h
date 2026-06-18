@@ -205,8 +205,11 @@ protected:
     void wheelEvent(QWheelEvent* event) override;
     // Link tool: first click records the start component, second click creates a
     // Connection of the active connection type (activeConnectionType()) between
-    // the two. Navigation tool: begins manual panning (records anchor, sets
-    // closed-hand cursor). Otherwise defers to the base view (selection/move).
+    // the two. EXCEPTION: on a TechStackDiagram the Link tool is inert (the tech
+    // stack board has no connections/edges between technologies) — the click is
+    // swallowed and no link is ever started or created. Navigation tool: begins
+    // manual panning (records anchor, sets closed-hand cursor). Otherwise defers
+    // to the base view (selection/move).
     void mousePressEvent(QMouseEvent* event) override;
     // While panning, scrolls the view by the mouse delta. Otherwise defers to
     // the base view and repaints the minimap.

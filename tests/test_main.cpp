@@ -1119,6 +1119,7 @@ class TestLinkTool : public QObject {
 private slots:
     void defaultsToAssociationAndIsSettable();
     void linkToolCreatesActiveConnectionType();
+    void linkToolCreatesNoConnectionOnTechStackBoard();
 };
 
 // The canvas defaults to Association and remembers a newly set link type.
@@ -1159,6 +1160,38 @@ void TestLinkTool::linkToolCreatesActiveConnectionType() {
 
     QCOMPARE(canvas.connections().size(), 1);
     QCOMPARE(canvas.connections().first()->connectionType(), ConnectionType::Composition);
+}
+
+// Backs Section 3's "the page has no connection/edge tools": even with the Link
+// tool active, clicking two technology logos on a TechStackCanvas must NOT create
+// a connection (the tech stack board has no edges between technologies). The Link
+// branch in DiagramCanvas::mousePressEvent short-circuits for TechStackDiagram.
+void TestLinkTool::linkToolCreatesNoConnectionOnTechStackBoard() {
+    TechStackCanvas canvas;
+    canvas.resize(800, 600);
+    canvas.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&canvas));
+
+    TechLogoComponent* a = new TechLogoComponent();
+    a->setTechId("react");
+    a->setName("React");
+    TechLogoComponent* b = new TechLogoComponent();
+    b->setTechId("vue");
+    b->setName("Vue");
+    canvas.addComponent(a);
+    canvas.addComponent(b);
+    a->setPos(-150, 0);
+    b->setPos(150, 0);
+    canvas.centerOn(0, 0);
+
+    canvas.setCurrentTool(ToolMode::Link);
+
+    const QPoint pa = canvas.mapFromScene(a->sceneBoundingRect().center());
+    const QPoint pb = canvas.mapFromScene(b->sceneBoundingRect().center());
+    QTest::mouseClick(canvas.viewport(), Qt::LeftButton, Qt::NoModifier, pa);
+    QTest::mouseClick(canvas.viewport(), Qt::LeftButton, Qt::NoModifier, pb);
+
+    QCOMPARE(canvas.connections().size(), 0);
 }
 
 // ===========================================================================

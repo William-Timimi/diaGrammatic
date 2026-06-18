@@ -1,5 +1,45 @@
 # Progress Log
 
+## 2026-06-18 — Tech stack page has no connection/edge tools (Section 3)
+
+**What changed**
+- This ticks the next unchecked Section 3 acceptance criterion, "The page has no
+  connection/edge tools." The connection *palette* was already empty for
+  `DiagramType::TechStackDiagram` (`ComponentPalette::updateConnections()` adds no
+  buttons in that case, `src/widgets/ComponentPalette.cpp:318-320`, pinned by
+  `TestComponentPalette::techStackPaletteHasGroupedCheckboxesAndNoConnections`).
+  But the global ToolBar still offers the Link tool for every diagram type, and
+  `DiagramCanvas::mousePressEvent()` would still create a `Connection` between two
+  clicked components in Link mode — so a user could draw an edge between two
+  technology logos on the tech stack board. That contradicted the criterion and
+  the PRD non-goal ("does not need connection lines between technologies").
+- Smallest useful fix: added a guard at the top of the Link branch in
+  `DiagramCanvas::mousePressEvent()` (`src/DiagramCanvas.cpp:229-246`) — when
+  `m_diagramType == DiagramType::TechStackDiagram` the click is swallowed
+  (`m_linkStart` reset, event accepted) and no link is ever started or created.
+  The tech stack board now genuinely has no connection/edge tools regardless of
+  how Link mode is entered. Updated the `mousePressEvent` header doc in
+  `src/DiagramCanvas.h` to document the exception.
+- Checked off "The page has no connection/edge tools" in PRD.md (Section 3
+  Acceptance Criteria).
+
+**Tests/checks run**
+- Added `TestLinkTool::linkToolCreatesNoConnectionOnTechStackBoard`
+  (`tests/test_main.cpp`): on a shown `TechStackCanvas` with two
+  `TechLogoComponent`s, entering Link mode and clicking both logos leaves
+  `connections().size() == 0` (vs. the sibling class-diagram test that asserts a
+  connection IS created). This would have failed before the guard.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.32s).
+
+**What remains**
+- Section 3 acceptance criteria still unchecked: "The left toolbar is grouped into
+  technology sections," "Logo assets are stored locally," and "A technology
+  manifest maps categories, names, IDs, and logo paths."
+- Remaining acceptance-criteria boxes across Sections 4–9 and the Section 10 Phase
+  ordering checkboxes.
+
 ## 2026-06-18 — Verify tech stack diagram page can be created/opened (Section 3)
 
 **What changed**

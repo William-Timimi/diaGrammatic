@@ -227,6 +227,15 @@ void DiagramCanvas::wheelEvent(QWheelEvent* event) {
 
 void DiagramCanvas::mousePressEvent(QMouseEvent* event) {
     if (m_currentTool == ToolMode::Link) {
+        // The tech stack board has no connections/edges between technologies, so
+        // the Link tool is inert here (the palette also offers no connection
+        // types). Swallow the click without ever starting/creating a link.
+        if (m_diagramType == DiagramType::TechStackDiagram) {
+            m_linkStart = nullptr;
+            event->accept();
+            return;
+        }
+
         QGraphicsItem* item = itemAt(event->pos());
         DiagramComponent* component = dynamic_cast<DiagramComponent*>(item);
 
