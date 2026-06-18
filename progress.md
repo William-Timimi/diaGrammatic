@@ -1,5 +1,41 @@
 # Progress Log
 
+## 2026-06-18 — Verify existing-docs-save-without-dialog criterion (Section 1)
+
+**What changed**
+- No code change. This task ticks the next *implementable* unchecked Section 1
+  acceptance criterion, "Existing saved documents save without opening a dialog."
+  (The criterion above it, the deployment diagram default, stays skipped — there
+  is still no `DiagramType::DeploymentDiagram` enumerator, and adding a whole new
+  diagram type is out of scope for a small verification task.) The behavior is
+  already in place: `MainWindow::saveDiagram()` (`src/MainWindow.cpp:669-696`)
+  reads `canvas->filePath()` and, when it is non-empty and its parent folder still
+  exists, calls `DiagramSerializer::save(canvas, filePath)` directly — no
+  `QFileDialog` is opened. It delegates to `saveAsDiagram()` (which opens the
+  dialog) only when there is no path yet or the existing folder is gone. The
+  serializer-level backing is pinned by
+  `TestSerializer::savingToExistingPathOverwritesAndClearsModified`: a re-save to
+  the same path overwrites and clears the modified flag, confirming the no-dialog
+  direct-save path works.
+- Checked off "Existing saved documents save without opening a dialog" in PRD.md
+  (Section 1 Acceptance Criteria).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.57s).
+- The save-dialog suppression is a `QFileDialog` GUI interaction, so the dialog
+  branching itself remains verified by inspection (empty path / missing folder ->
+  Save As; existing usable path -> direct save).
+
+**What remains**
+- "Save As" always opens a dialog, and graceful handling of inaccessible/deleted
+  file paths, are implemented and tested but still unchecked boxes. The
+  deployment-diagram default filename criterion stays unchecked until a
+  `DeploymentDiagram` type is added.
+- Remaining acceptance-criteria boxes across Sections 3–9 and the Section 10
+  Phase ordering checkboxes.
+
 ## 2026-06-18 — Verify numbering-starts-at-1 criterion (Section 1)
 
 **What changed**

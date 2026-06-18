@@ -83,7 +83,7 @@ The user should only see a save dialog when:
 * [x] New tech stack diagrams suggest `tech_stack_diagram.uml` by default.
 * [x] If the suggested filename already exists, the next available numbered filename is suggested.
 * [x] Numbering starts at `1`.
-* [ ] Existing saved documents save without opening a dialog.
+* [x] Existing saved documents save without opening a dialog.
 * [ ] "Save As" always opens a dialog.
 * [ ] Saving handles inaccessible or deleted file paths gracefully.
 
