@@ -1,5 +1,42 @@
 # Progress Log
 
+## 2026-06-18 — Verify user can type and send messages (Section 6)
+
+**What changed**
+- No code change. This ticks the next unchecked Section 6 acceptance criterion,
+  "User can type and send messages." (All Section 6 *implementation tasks* are
+  already checked; the unchecked boxes are acceptance criteria.) The behavior is
+  already in place end to end:
+  - `ChatPanel` (`src/widgets/ChatPanel.cpp:88-98`) builds a `QLineEdit` input
+    field plus a "Send" button below the message list and wires both
+    `QLineEdit::returnPressed` (Enter) and `QPushButton::clicked` to
+    `sendCurrentMessage()`.
+  - `sendCurrentMessage()` (`src/widgets/ChatPanel.cpp:114-121`) trims the field,
+    no-ops on empty/whitespace, otherwise clears the field and emits
+    `messageSubmitted(text)`.
+  - `MainWindow` connects that signal to `onChatMessageSubmitted()`
+    (`src/MainWindow.cpp:398`), which echoes the user's message into the timeline
+    via `addChatMessage(ChatMessage::user(text), …)` and dispatches it to the
+    enabled AI provider (`src/MainWindow.cpp:949-955`).
+- Checked off "User can type and send messages" in PRD.md (Section 6 Acceptance
+  Criteria).
+
+**Tests/checks run**
+- Pinned by `TestChatPanel` in `tests/test_main.cpp`:
+  `sendCurrentMessageEmitsTrimmedAndClears` (`:4372`) asserts the trimmed text is
+  emitted and the field cleared, and `sendCurrentMessageIgnoresEmptyOrWhitespace`
+  (`:4384`) asserts empty/whitespace submissions are no-ops.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1):
+  build succeeded (ninja no-op, already built), `1/1 Test #1: uml_tests ...
+  Passed`, 100% passed (2.90s).
+
+**What remains**
+- Section 6 acceptance criteria still unchecked: user/AI messages appear in chat,
+  per-message timestamps, selecting a previous message, revert-to-message and its
+  canvas/document restore + logging.
+- Remaining acceptance-criteria boxes across Sections 5–9 and the Section 10 Phase
+  ordering checkboxes.
+
 ## 2026-06-18 — Verify OpenAI/ChatGPT is implemented behind the interface (Section 5)
 
 **What changed**

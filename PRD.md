@@ -587,7 +587,7 @@ The chat should include important user actions such as:
 * [x] Chat window appears at the bottom of the screen.
 * [x] Chat window can be minimised.
 * [x] Chat window can be expanded.
-* [ ] User can type and send messages.
+* [x] User can type and send messages.
 * [ ] User messages appear in the chat.
 * [ ] AI messages appear in the chat.
 * [x] User actions are logged in the chat.
