@@ -1,5 +1,40 @@
 # Progress Log
 
+## 2026-06-18 — Verify existing style guide loading still works (Section 2)
+
+**What changed**
+- No code change. This task ticks the next unchecked Section 2 acceptance
+  criterion, "Existing style guide loading logic still works or is migrated
+  safely." The behavior is already in place and tested. Loading does not depend
+  on the file extension: `DiagramSerializer::diagramTypeOf()`
+  (`src/serialization/DiagramSerializer.cpp:86-103`) reads the embedded
+  `diagram_type:` field from the file content, and `DiagramSerializer::load()`
+  (`src/serialization/DiagramSerializer.cpp:69-84`) deserializes the shared
+  serializer format regardless of whether the file ends in `.uml` or
+  `.umlstyle`. `MainWindow::openDiagram()` (`src/MainWindow.cpp:647-668`) offers a
+  combined `UML & Style Guide (*.uml *.umlstyle)` filter plus a dedicated
+  `Style Guide (*.umlstyle)` filter, so both old `.uml`-saved guides and new
+  `.umlstyle` guides open the same way — the extension change is migration-safe.
+- Pinned by two tests: `TestSerializer::styleGuideSavedWithUmlstyleExtensionRoundTrips`
+  (`tests/test_main.cpp:616-640`) saves a StyleGuide to a `.umlstyle` path,
+  confirms `diagramTypeOf` detects `DiagramType::StyleGuide`, and reloads its
+  components; `TestStyleGuide::styleGuideSurvivesSaveReopen`
+  (`tests/test_main.cpp:1568-1598`) covers the broader save/reopen round trip.
+- Checked off "Existing style guide loading logic still works or is migrated
+  safely" in PRD.md (Section 2 Acceptance Criteria).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.75s).
+
+**What remains**
+- The last Section 2 acceptance criterion, "UML documents still use `.uml`," is
+  implemented and tested (`TestSerializer::normalUmlDocumentsKeepUmlExtension`)
+  but still has an unchecked box.
+- Remaining acceptance-criteria boxes across Sections 3–9 and the Section 10 Phase
+  ordering checkboxes.
+
 ## 2026-06-18 — Verify style guide save dialogs filter for `.umlstyle` (Section 2)
 
 **What changed**
