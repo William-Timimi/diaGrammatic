@@ -2609,3 +2609,66 @@
   reporting, snapshots) remain unchecked — effectively satisfied by the
   implemented modules + these tests, left for a dedicated acceptance-criteria pass.
 - Remaining PRD sections 8–9 (snapshots/revert, natural-language prompts).
+
+## 2026-06-18 — Identify the current workspace/document state model (Section 8)
+
+**What changed**
+- No code change — this is Section 8's first (investigative) Implementation Task:
+  "Identify the current workspace/document state model". Mapped the existing state
+  model so the remaining Section 8 tasks (serializable workspace snapshot model,
+  snapshot-after-message/action, revert) have a precise foundation. The model is
+  three layers:
+  - **Workspace shell — `MainWindow`.** A `QStackedWidget` flips between a landing
+    page and the editor. The editor is `m_tabWidget` (a `QTabWidget`) holding one
+    `DiagramCanvas` per open document plus a permanent "Prompt Generator" tab
+    (`m_promptWindow`/`m_promptTabIndex`). The set of open documents = the canvas
+    tabs; the active document = `MainWindow::currentCanvas()`
+    (`src/MainWindow.cpp:494`), which `qobject_cast`s the current tab widget and
+    returns null on the prompt tab. The on-disk workspace root for AI file ops is
+    `designsDirectory()`/`m_designsDir`.
+  - **Per-document state — `DiagramCanvas`.** Owns a `QGraphicsScene` with
+    `m_components` (`QList<DiagramComponent*>`) and `m_connections`
+    (`QList<Connection*>`), plus zoom, `filePath()`, the modified flag, and a
+    per-canvas undo/redo history: `m_history` (a `QStringList` of serialized
+    diagram snapshots), `m_historyIndex`, `m_savedHistoryIndex`,
+    `m_restoringHistory` (`src/DiagramCanvas.h:309-314`). Tech stack selections live
+    here too — each ticked technology is a `TechLogoComponent` in `m_components`, so
+    it is part of the canvas serialization (note: the palette's checkbox set,
+    `ComponentPalette::m_selectedTechIds`, is a separate UI mirror, not part of the
+    document state).
+  - **Serializable form — `DiagramSerializer::serialize(canvas)`** (the two-section
+    PlantUML + `---STYLE---` + authoritative-YAML string;
+    `src/serialization/DiagramSerializer.h:123`). `deserialize()` /
+    `DiagramCanvas::restoreFromSnapshot()` rebuild a canvas from it. This SAME
+    string is the unit of state used both by undo/redo and by the chat timeline.
+- **Existing snapshot/revert plumbing already in place (PRD Section 6/8):**
+  `MainWindow::captureWorkspaceSnapshot()` (`src/MainWindow.cpp:802`) serializes the
+  active canvas (empty string when no diagram tab is active, no side effects).
+  `logAction()` and the chat message handlers store that snapshot string alongside
+  each timeline entry via `ChatPanel::addActionLog`/`addChatMessage`;
+  `ChatPanel::snapshotAt(index)` retrieves it; a double-click emits
+  `revertRequested(index)` → `MainWindow::onChatRevertRequested` →
+  `DiagramCanvas::restoreFromSnapshot` (an undoable jump to that external snapshot).
+- **Gap vs PRD Section 8 (for the next tasks):** the current "workspace snapshot" is
+  the ACTIVE CANVAS ONLY — a single serialized `DiagramCanvas`. It does NOT yet
+  capture the full multi-document workspace (the open-documents list, which
+  tab/page is selected, per-document unsaved state, or file-backed contents changed
+  by AI operations). The next unchecked task, "Add a serializable workspace
+  snapshot model", is exactly where that multi-document structure should be
+  introduced (likely wrapping the existing per-canvas serialize form).
+- Checked off "Identify the current workspace/document state model" in PRD.md
+  (Section 8 Implementation Tasks).
+
+**Tests/checks run**
+- No code change, but built and ran the full suite via `mingw32-make test`
+  (MinGW 13.1.0 + Qt 6.11.1, both `bin` dirs added to PATH for this run) to confirm
+  a clean baseline: build succeeded, `1/1 Test #1: uml_tests ... Passed`,
+  100% passed (4.00s).
+
+**What remains (Section 8)**
+- Next unchecked: "Add a serializable workspace snapshot model" (a cross-document
+  snapshot type built on the per-canvas serialize form identified above), then
+  snapshot-after-message/action, revert-from-selected-message UI, canvas/tech-stack
+  restore, file-backed-change warnings, and tests. The per-canvas revert path
+  already works for the active document.
+- Remaining PRD section 9 (natural-language prompts).
