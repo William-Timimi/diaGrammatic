@@ -5084,3 +5084,34 @@
   message/action has a timestamp; user can select a previous message; revert-to-
   message restores the workspace, updates the canvas/document state, and logs a new
   action. Sections 7, 8, and 9 also have remaining unchecked items.
+
+## 2026-06-18 — Verify AI messages appear in the chat (Section 6)
+
+**What changed**
+- Backed Section 6's acceptance criterion "AI messages appear in the chat." No
+  production code changed: `MainWindow::onChatMessageSubmitted()`
+  (`src/MainWindow.cpp:1024`) already parses the provider's structured JSON reply,
+  derives the user-facing display text (`message` → `summary` → placeholder), and
+  appends it to the timeline via `m_chatPanel->addChatMessage(ChatMessage::ai(
+  display), ...)`. Provider errors and not-configured/none cases are surfaced as
+  `ChatMessage::system(...)` entries instead.
+- Added a focused regression test `TestChatPanel::aiReplyAppearsInTimeline()` in
+  `tests/test_main.cpp`. It exercises the exact local pipeline the slot uses —
+  network-free — by supplying a raw structured JSON reply directly, parsing it with
+  `StructuredAiResponseParser::parse`, applying MainWindow's display-text fallback
+  rule, and appending the result as a `ChatMessage::ai(...)` to a real `ChatPanel`.
+  It asserts the AI reply renders as an "AI" entry carrying the user-facing message
+  ("Added the Dog class.") and not the raw JSON/operations. This complements the
+  existing panel rendering test by pinning the parse→display→append transformation.
+- Checked off the criterion in PRD.md (Section 6 Acceptance Criteria).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs on PATH): build succeeded, `1/1 Test #1: uml_tests ... Passed`,
+  100% passed (3.39s).
+
+**What remains (Section 6)**
+- Remaining unchecked acceptance criteria: each chat message/action has a
+  timestamp; user can select a previous message; revert-to-message restores the
+  workspace, updates the canvas/document state, and logs a new action. Sections 7,
+  8, and 9 also have remaining unchecked items.

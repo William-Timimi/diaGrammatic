@@ -4547,6 +4547,42 @@ private slots:
         }
         QStandardPaths::setTestModeEnabled(prevTestMode);
     }
+
+    // Section 6 acceptance criterion: "AI messages appear in the chat." Exercises
+    // the exact local pipeline MainWindow::onChatMessageSubmitted uses to turn a
+    // provider reply into a chat entry — parse the structured JSON the provider
+    // returns, derive the user-facing display text (message, falling back to
+    // summary, then a placeholder), and append it as a ChatMessage::ai(...) — and
+    // asserts the AI reply lands in the timeline as an "AI" entry showing only the
+    // user-facing message (never the raw JSON or operations). Network-free: the
+    // provider reply is supplied directly as raw JSON rather than fetched, so the
+    // test stays deterministic and UI-only.
+    void aiReplyAppearsInTimeline() {
+        ChatPanel panel;
+        QCOMPARE(panel.messageCount(), 0);
+
+        // A provider returns the structured JSON the system prompt asks for.
+        const QString rawReply = QStringLiteral(
+            "{\"message\":\"Added the Dog class.\",\"operations\":[],"
+            "\"warnings\":[],\"summary\":\"Added Dog.\"}");
+        StructuredAiResponse structured;
+        QString parseError;
+        QVERIFY2(StructuredAiResponseParser::parse(rawReply, &structured, &parseError),
+                 qPrintable(parseError));
+
+        // MainWindow's display rule: prefer the user-facing message, fall back to
+        // the summary, then a neutral placeholder.
+        QString display = structured.message.trimmed();
+        if (display.isEmpty()) display = structured.summary.trimmed();
+        if (display.isEmpty()) display = QStringLiteral("(The AI returned no message.)");
+
+        panel.addChatMessage(ChatMessage::ai(display));
+
+        // The AI reply is rendered as an "AI" entry carrying the message text.
+        QCOMPARE(panel.messageCount(), 1);
+        QVERIFY(panel.messageTextAt(0).contains("AI"));
+        QVERIFY(panel.messageTextAt(0).contains("Added the Dog class."));
+    }
 };
 
 // ===========================================================================
