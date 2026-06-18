@@ -4524,3 +4524,34 @@
   (none/claude/openai/ollama); saving each token / Ollama URL+model; and tokens
   not printed in logs. The underlying load/save and schema logic is implemented
   and tested — these remaining items are verification/check-off tasks.
+
+## 2026-06-18 — Verify invalid settings files are handled gracefully (Section 4)
+
+**What changed**
+- Backed Section 4's acceptance criterion "Invalid settings files are handled
+  gracefully." The behavior is already implemented: `Settings::load()` flags
+  corrupt content via its `corrupt` out-param, and `loadOrCreateDefaults()`
+  self-heals by backing up the bad file to `<path>.corrupt` and writing fresh
+  defaults.
+- Existing tests already covered MALFORMED bytes (`{not valid json`). Added
+  `TestSettings::loadOrCreateDefaultsRecoversFromNonObjectRootFile()` to cover
+  the distinct case of a WELL-FORMED JSON file whose root is not an object
+  (`[1, 2, 3]`) — this parses without a `QJsonParseError` yet is still invalid
+  settings, exercising a different code path. The test asserts `load()` reports
+  it as corrupt/existed, then `loadOrCreateDefaults()` returns usable defaults,
+  sets an error, backs up the bad file, and rewrites a valid defaults file that
+  reloads as a non-corrupt object.
+- No production code changed — this was a verification/check-off task.
+- Checked off "Invalid settings files are handled gracefully" in PRD.md
+  (Section 4 Acceptance Criteria).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.44s).
+
+**What remains (Section 4)**
+- Next unchecked acceptance criteria: the schema includes an AI section;
+  provider selection (none/claude/openai/ollama); saving each token / Ollama
+  URL+model; and tokens not printed in logs. The underlying logic is implemented
+  and tested — these remaining items are verification/check-off tasks.

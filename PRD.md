@@ -463,7 +463,7 @@ ollama
 * [x] The app loads settings on startup.
 * [x] The app saves settings when changed.
 * [x] Missing settings files are handled by creating default settings.
-* [ ] Invalid settings files are handled gracefully.
+* [x] Invalid settings files are handled gracefully.
 * [ ] The settings schema includes an AI section.
 * [ ] Users can select `none`, `claude`, `openai`, or `ollama` as the enabled provider.
 * [ ] Claude token can be saved.

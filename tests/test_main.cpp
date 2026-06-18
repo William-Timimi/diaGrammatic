@@ -2361,6 +2361,49 @@ private slots:
         QCOMPARE(reloaded.ai.enabledProvider, QString(AiProvider::None));
     }
 
+    void loadOrCreateDefaultsRecoversFromNonObjectRootFile() {
+        // A file can be well-formed JSON yet still be invalid settings if its
+        // root is not an object (e.g. an array or scalar). This parses without a
+        // QJsonParseError, so it exercises a different invalid-file path than the
+        // malformed-bytes case above. It must still be treated as corrupt and
+        // recovered gracefully — backing the "invalid settings files are handled
+        // gracefully" criterion for structurally-wrong-but-parseable files.
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.path() + "/settings.json";
+
+        QFile f(path);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write("[1, 2, 3]");  // valid JSON, but the root is not an object
+        f.close();
+
+        // load() must flag this as corrupt (not merely missing/inaccessible).
+        QString loadError;
+        bool existed = false;
+        bool corrupt = false;
+        Settings::load(path, &loadError, &existed, &corrupt);
+        QVERIFY(existed);
+        QVERIFY(corrupt);
+        QVERIFY(!loadError.isEmpty());
+
+        QString error;
+        Settings s = Settings::loadOrCreateDefaults(path, &error);
+        // Returns usable defaults...
+        QCOMPARE(s.ai.enabledProvider, QString(AiProvider::None));
+        QCOMPARE(s.ai.ollamaBaseUrl, QStringLiteral("http://localhost:11434"));
+        // ...reports the recovery...
+        QVERIFY(!error.isEmpty());
+        // ...backs up the bad file aside...
+        QVERIFY(QFileInfo::exists(path + ".corrupt"));
+        // ...and rewrote a fresh, valid defaults file that reloads as an object.
+        QString reloadError;
+        bool reloadCorrupt = true;
+        Settings reloaded = Settings::load(path, &reloadError, nullptr, &reloadCorrupt);
+        QVERIFY2(reloadError.isEmpty(), qPrintable(reloadError));
+        QVERIFY(!reloadCorrupt);
+        QCOMPARE(reloaded.ai.enabledProvider, QString(AiProvider::None));
+    }
+
     void loadOrCreateDefaultsDoesNotClobberExistingFile() {
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
