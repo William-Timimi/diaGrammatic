@@ -896,7 +896,7 @@ Claude should work through these in small commits.
 ## Phase 1: Save System
 
 * [x] Implement document-type-based default UML filenames.
-* [ ] Implement numbered filename suggestions.
+* [x] Implement numbered filename suggestions.
 * [ ] Make normal Save skip the dialog for existing saved files.
 * [ ] Change style guide extension to `.umlstyle`.
 

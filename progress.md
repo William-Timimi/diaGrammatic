@@ -5646,3 +5646,21 @@ determinism test.
 tasks are now checked. The Section 10 "Suggested Implementation Order" checklist
 still has stale unchecked boxes that duplicate already-completed work in Sections
 1–9; those are tracking artifacts, not new work.
+
+## Phase 1: Numbered filename suggestions (verified complete)
+
+- **What changed:** Checked off "Implement numbered filename suggestions" in
+  PRD.md Section 10 / Phase 1. This was a tracking-only duplicate of work already
+  completed under Section 1. Verified the feature is actually implemented:
+  `DiagramSerializer::nextAvailableFileName(dirPath, desiredName)` (declared in
+  `src/serialization/DiagramSerializer.h`, defined in the .cpp) appends 1, 2, 3…
+  before the extension when the desired name already exists in the folder.
+- **Tests/checks run:** `mingw32-make test` — full build succeeded and the suite
+  passed (1/1 ctest, 0 failures). The dedicated test
+  `TestSerializer::nextAvailableFileNameNumbersDuplicates()` covers the numbered
+  fallback for both `.uml` and `.umlstyle` names.
+- **What remains:** Remaining unchecked items in PRD Section 10 (Suggested
+  Implementation Order) are bookkeeping duplicates of work already completed and
+  tested under Sections 1–9 (e.g. Save-dialog skip, settings, tech stack toolbar,
+  chat UI, structured JSON parsing, snapshots/revert). Each should be similarly
+  verified against existing code/tests and checked off one at a time.
