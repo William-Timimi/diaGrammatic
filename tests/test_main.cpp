@@ -2767,6 +2767,28 @@ private slots:
         QCOMPARE(out.ai.ollamaModel, QStringLiteral("llama3"));
     }
 
+    // Backs Section 4's "Users can select none, claude, openai, or ollama as the
+    // enabled provider." Drives the provider combo box itself (as a user would)
+    // for every valid provider and confirms each is offered and read back.
+    void userCanSelectEachProvider() {
+        SettingsDialog dlg{Settings{}};
+        auto* combo = dlg.findChild<QComboBox*>();
+        QVERIFY(combo);
+        // All four valid providers are offered as selectable options.
+        QCOMPARE(combo->count(), 4);
+
+        const QString providers[] = {
+            AiProvider::None, AiProvider::Claude,
+            AiProvider::OpenAi, AiProvider::Ollama,
+        };
+        for (const QString& provider : providers) {
+            const int idx = combo->findData(provider);
+            QVERIFY2(idx >= 0, qPrintable("provider not selectable: " + provider));
+            combo->setCurrentIndex(idx);
+            QCOMPARE(dlg.currentSettings().ai.enabledProvider, provider);
+        }
+    }
+
     void invalidProviderFallsBackToNoneInTheCombo() {
         Settings in;
         in.ai.enabledProvider = "gemini";  // not a valid provider

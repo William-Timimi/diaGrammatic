@@ -4584,3 +4584,32 @@
   (none/claude/openai/ollama); saving each token / Ollama URL+model; and tokens
   not printed in logs. The underlying load/save and schema logic is implemented
   and tested — these remaining items are verification/check-off tasks.
+
+## 2026-06-18 — Verify users can select each AI provider (Section 4)
+
+**What changed**
+- Backed Section 4's acceptance criterion "Users can select `none`, `claude`,
+  `openai`, or `ollama` as the enabled provider." The UI already implements this:
+  `SettingsDialog` builds a provider drop-down with exactly the four valid
+  providers (`SettingsDialog.cpp:26-31`), and `currentSettings()` reads the
+  selection back via the combo's userData (`SettingsDialog.cpp:108`).
+- Added `TestSettingsDialog::userCanSelectEachProvider()` to
+  `tests/test_main.cpp`. It opens the dialog, asserts the provider combo offers
+  exactly 4 options, then drives the combo box (as a user would) to each of the
+  four providers in turn and confirms `currentSettings().ai.enabledProvider`
+  reflects the selection. Existing tests only round-tripped a couple providers
+  via `setSettings`; this exercises the actual widget selection for all four.
+- No production code changed — this was a verification/check-off task.
+- Checked off "Users can select none/claude/openai/ollama as the enabled
+  provider" in PRD.md (Section 4 Acceptance Criteria).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.26s).
+
+**What remains (Section 4)**
+- Next unchecked acceptance criteria: Claude token can be saved; ChatGPT/OpenAI
+  token can be saved; Ollama base URL and model can be saved; tokens are not
+  printed directly in logs. The underlying save/load logic is implemented and
+  tested — these remaining items are verification/check-off tasks.

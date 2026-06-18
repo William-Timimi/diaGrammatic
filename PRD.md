@@ -465,7 +465,7 @@ ollama
 * [x] Missing settings files are handled by creating default settings.
 * [x] Invalid settings files are handled gracefully.
 * [x] The settings schema includes an AI section.
-* [ ] Users can select `none`, `claude`, `openai`, or `ollama` as the enabled provider.
+* [x] Users can select `none`, `claude`, `openai`, or `ollama` as the enabled provider.
 * [ ] Claude token can be saved.
 * [ ] ChatGPT/OpenAI token can be saved.
 * [ ] Ollama base URL and model can be saved.
