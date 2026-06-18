@@ -2368,3 +2368,42 @@
   `update_workspace_document`, then displaying the user-facing `message` in chat
   and logging applied operations.
 - Remaining PRD sections 8–9.
+
+## 2026-06-18 — Implement delete_file AI operation (Section 7)
+
+**What changed**
+- Implemented the `delete_file` handler in `AiOperationApplier::applyOne()`
+  (`src/ai/AiOperationApplier.cpp`). After the shared path-safety check, a
+  `delete_file` operation now:
+  - removes an EXISTING, non-directory file at the resolved path via
+    `QFile::remove()` (op.content is ignored);
+  - fails clearly if the target does not exist (a missing target is a reported
+    failure, not a silent no-op);
+  - fails clearly if the target is a directory — it never deletes whole folders;
+  - reports a clear failure (including `QFile::errorString()`) if the removal
+    itself fails.
+- Updated the `AiOperationApplier` header doc (`src/ai/AiOperationApplier.h`) to
+  mark `delete_file` IMPLEMENTED and describe its behavior; narrowed the
+  "not yet implemented" note to the remaining handlers (patch_file /
+  update_workspace_document).
+- Checked off "Add support for `delete_file`" (Section 7 Implementation Tasks)
+  and the "The app can apply `delete_file` operations" acceptance criterion in
+  PRD.md.
+
+**Tests/checks run**
+- Added three `TestAiOperationApplier` tests in `tests/test_main.cpp`:
+  `deleteFileRemovesExistingFile` (a seeded file is removed and no longer exists),
+  `deleteFileFailsWhenTargetMissing` (clear failure for an absent path), and
+  `deleteFileFailsOnDirectoryTarget` (a directory is left intact). Updated the
+  comment in `applyCollectsOneOutcomePerOperation` to reflect that its
+  `delete_file` op fails because the target file does not exist (appliedCount 1 /
+  failedCount 1 unchanged).
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.21s).
+
+**What remains (Section 7)**
+- Next unchecked: the per-type handlers `patch_file` and
+  `update_workspace_document`, then displaying the user-facing `message` in chat
+  and logging applied operations.
+- Remaining PRD sections 8–9.

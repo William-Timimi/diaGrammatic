@@ -2737,12 +2737,61 @@ private slots:
         QCOMPARE(QString::fromUtf8(check.readAll()), QStringLiteral("ORIGINAL"));
     }
 
+    void deleteFileRemovesExistingFile() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        // Seed an existing file; delete_file must remove it.
+        const QString rel = QStringLiteral("doomed.uml");
+        const QString abs = QDir(dir.path()).absoluteFilePath(rel);
+        QFile seed(abs);
+        QVERIFY(seed.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        seed.write("DOOMED");
+        seed.close();
+        QVERIFY(QFile::exists(abs));
+
+        AiOperation op(QString::fromLatin1(AiOperationKind::DeleteFile), rel,
+                       QString());
+        const AiOperationApplier::OperationOutcome out =
+            AiOperationApplier::applyOne(op, dir.path());
+        QVERIFY(out.applied);
+        QVERIFY(!QFile::exists(abs));
+    }
+
+    void deleteFileFailsWhenTargetMissing() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        // No file at this path: delete_file reports a clear failure rather than
+        // silently succeeding.
+        AiOperation op(QString::fromLatin1(AiOperationKind::DeleteFile),
+                       QStringLiteral("ghost.uml"), QString());
+        const AiOperationApplier::OperationOutcome out =
+            AiOperationApplier::applyOne(op, dir.path());
+        QVERIFY(!out.applied);
+        QVERIFY(!out.message.isEmpty());
+    }
+
+    void deleteFileFailsOnDirectoryTarget() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        // A directory at the path: delete_file must NOT remove folders.
+        const QString rel = QStringLiteral("subdir");
+        QVERIFY(QDir(dir.path()).mkpath(rel));
+
+        AiOperation op(QString::fromLatin1(AiOperationKind::DeleteFile), rel,
+                       QString());
+        const AiOperationApplier::OperationOutcome out =
+            AiOperationApplier::applyOne(op, dir.path());
+        QVERIFY(!out.applied);
+        QVERIFY(!out.message.isEmpty());
+        QVERIFY(QDir(QDir(dir.path()).absoluteFilePath(rel)).exists());
+    }
+
     void applyCollectsOneOutcomePerOperation() {
         QTemporaryDir dir;
         StructuredAiResponse r;
-        // create_file is implemented and applies; delete_file is not yet, so it
-        // fails — but the framework still reports a clear outcome for each and
-        // does not crash.
+        // create_file is implemented and applies; delete_file here targets a
+        // path with no file, so it fails — but the framework still reports a
+        // clear outcome for each and does not crash.
         r.operations.append(AiOperation(
             QString::fromLatin1(AiOperationKind::CreateFile),
             QStringLiteral("a.uml"), QStringLiteral("x")));

@@ -165,10 +165,41 @@ OperationOutcome applyOne(const AiOperation& op, const QString& workspaceRoot) {
         return outcome;
     }
 
-    // The remaining per-type handlers (delete_file / patch_file /
-    // update_workspace_document) are implemented by their own later Section 7
-    // tasks. Until then, record a clear failure rather than silently doing
-    // nothing or touching the disk.
+    // delete_file: remove an EXISTING file at the target path. The file must
+    // already exist (deleting something absent is a clear failure, not a silent
+    // no-op) and must not be a directory (this operation deletes files, never
+    // whole folders). op.content is ignored.
+    if (op.type == QString::fromLatin1(AiOperationKind::DeleteFile)) {
+        const QFileInfo info(resolved);
+        if (!info.exists()) {
+            outcome.applied = false;
+            outcome.message =
+                QStringLiteral("delete_file target does not exist: %1").arg(op.path);
+            return outcome;
+        }
+        if (info.isDir()) {
+            outcome.applied = false;
+            outcome.message =
+                QStringLiteral("delete_file target is a directory: %1").arg(op.path);
+            return outcome;
+        }
+
+        QFile file(resolved);
+        if (!file.remove()) {
+            outcome.applied = false;
+            outcome.message = QStringLiteral("could not delete file: %1 (%2)")
+                                  .arg(op.path, file.errorString());
+            return outcome;
+        }
+
+        outcome.applied = true;
+        outcome.message = QStringLiteral("deleted file: %1").arg(op.path);
+        return outcome;
+    }
+
+    // The remaining per-type handlers (patch_file / update_workspace_document)
+    // are implemented by their own later Section 7 tasks. Until then, record a
+    // clear failure rather than silently doing nothing or touching the disk.
     outcome.applied = false;
     outcome.message = QStringLiteral("operation '%1' is not yet implemented").arg(op.type);
     return outcome;

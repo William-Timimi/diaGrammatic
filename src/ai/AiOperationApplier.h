@@ -37,10 +37,12 @@
  *     file at the target path, creating any missing parent directories inside the
  *     workspace first. Fails clearly if the target already exists (use
  *     replace_file to overwrite) or is a directory.
- *   - delete_file / patch_file / update_workspace_document: filled in by their
- *     own later Section 7 tasks. Until a given type is implemented, applyOne()
- *     records a clear "not yet implemented" failure for it rather than touching
- *     the disk.
+ *   - delete_file: IMPLEMENTED — removes an EXISTING, non-directory file at the
+ *     target path (op.content is ignored). Fails clearly if the target does not
+ *     exist or is a directory (it never deletes whole folders).
+ *   - patch_file / update_workspace_document: filled in by their own later
+ *     Section 7 tasks. Until a given type is implemented, applyOne() records a
+ *     clear "not yet implemented" failure for it rather than touching the disk.
  */
 namespace AiOperationApplier {
 

@@ -710,7 +710,7 @@ Rules:
 * [ ] The app does not display raw patch content as the main chat response unless requested.
 * [ ] The app can apply `replace_file` operations.
 * [ ] The app can apply `create_file` operations.
-* [ ] The app can apply `delete_file` operations.
+* [x] The app can apply `delete_file` operations.
 * [ ] The app can apply `patch_file` operations.
 * [ ] The app can apply `update_workspace_document` operations.
 * [ ] Applied operations are logged in chat.
@@ -726,7 +726,7 @@ Rules:
 * [x] Add operation application logic.
 * [x] Add support for `replace_file`.
 * [x] Add support for `create_file`.
-* [ ] Add support for `delete_file`.
+* [x] Add support for `delete_file`.
 * [ ] Add support for `patch_file`.
 * [ ] Add support for `update_workspace_document`.
 * [ ] Display the user-facing `message` in chat.
