@@ -27,6 +27,8 @@ set(CORE_SOURCES
     src/TechManifest.cpp
     src/Settings.h
     src/Settings.cpp
+    src/WorkspaceSnapshot.h
+    src/WorkspaceSnapshot.cpp
     src/ai/AiTypes.h
     src/ai/AiClient.h
     src/ai/ClaudeAiClient.h

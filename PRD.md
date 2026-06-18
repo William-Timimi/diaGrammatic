@@ -768,7 +768,7 @@ A workspace snapshot should include enough information to restore:
 ## Implementation Tasks
 
 * [x] Identify the current workspace/document state model.
-* [ ] Add a serializable workspace snapshot model.
+* [x] Add a serializable workspace snapshot model.
 * [ ] Add snapshot creation after chat messages.
 * [ ] Add snapshot creation after AI operations.
 * [ ] Add snapshot creation after important user actions.

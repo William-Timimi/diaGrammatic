@@ -2672,3 +2672,53 @@
   restore, file-backed-change warnings, and tests. The per-canvas revert path
   already works for the active document.
 - Remaining PRD section 9 (natural-language prompts).
+
+## 2026-06-18 — Serializable workspace snapshot model (Section 8)
+
+**What changed**
+- Added a `WorkspaceSnapshot` model + JSON schema (`src/WorkspaceSnapshot.h` /
+  `src/WorkspaceSnapshot.cpp`) — the cross-document snapshot type Section 8's
+  "Identify the current workspace/document state model" task flagged as the gap.
+  It generalizes the existing per-canvas snapshot (a single
+  `DiagramSerializer::serialize()` string used by undo/redo + the chat timeline)
+  to the FULL multi-document workspace:
+  - `DocumentSnapshot` struct: `filePath` (empty for never-saved docs),
+    `diagramType` (DiagramType as a raw int, matching the on-disk format),
+    `modified` (unsaved-changes flag), and `content` (the
+    `DiagramSerializer::serialize()` string — so restoring reuses the already-
+    tested `deserialize()`/`restoreFromSnapshot()` path, including tech-stack
+    `TechLogoComponent`s which live in the canvas).
+  - `WorkspaceSnapshot`: `documents` (in tab order), `activeDocumentIndex`
+    (-1 when none active), `isEmpty()`, plus `toJson()`/`fromJson()`.
+  - `fromJson()` parses leniently (mirrors `Settings`/`TechManifest`): missing
+    fields fall back to defaults, unknown fields are ignored, non-object document
+    entries are skipped, `activeDocumentIndex` is clamped to `[-1, size-1]`, and a
+    JSON parse error / non-object root returns an EMPTY snapshot + a non-empty
+    `error` (so callers distinguish corrupt from absent). The header fully
+    documents the JSON format and parsing rules.
+- This is ONLY the model/schema: capturing it from a live `MainWindow`,
+  snapshot-after-message/action, and restore/revert are separate (still-unchecked)
+  Section 8 tasks built on this type — exactly mirroring how the Section 4
+  `Settings` model task was scoped.
+- Registered `src/WorkspaceSnapshot.{h,cpp}` in `CMakeLists.txt` (`CORE_SOURCES`).
+- Checked off "Add a serializable workspace snapshot model" in PRD.md (Section 8).
+
+**Tests/checks run**
+- Added a `TestWorkspaceSnapshot` fixture in `tests/test_main.cpp` (registered in
+  `main()` after `TestSettings`): asserts empty defaults; a full JSON round-trip
+  of two documents (a saved+modified class diagram and a never-saved tech stack
+  board) preserving all four fields + the active index; `{}` parsing to an empty
+  workspace; malformed (non-object) document entries skipped while valid ones
+  load; an out-of-range `activeDocumentIndex` clamping to -1; and that corrupt
+  JSON / a non-object root both return an empty snapshot with a non-empty error.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.30s).
+
+**What remains (Section 8)**
+- Next unchecked: capture this snapshot from the live workspace and wire snapshot
+  creation after chat messages, after AI operations, and after important user
+  actions; the revert-from-selected-message UI; restore canvas/document +
+  tech-stack state from a snapshot; file-backed-change warnings; and tests. The
+  per-canvas revert path already works for the active document.
+- Remaining PRD section 9 (natural-language prompts).

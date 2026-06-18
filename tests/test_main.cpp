@@ -37,6 +37,7 @@
 #include "TechStackCanvas.h"
 #include "TechManifest.h"
 #include "Settings.h"
+#include "WorkspaceSnapshot.h"
 #include "ai/AiTypes.h"
 #include "ai/AiClient.h"
 #include "ai/ClaudeAiClient.h"
@@ -2271,6 +2272,94 @@ private slots:
 };
 
 // ===========================================================================
+// Section 8: the serializable workspace snapshot model (WorkspaceSnapshot).
+// Exercises the JSON round-trip and the lenient parsing the header documents.
+class TestWorkspaceSnapshot : public QObject {
+    Q_OBJECT
+private slots:
+    void defaultsAreEmpty() {
+        WorkspaceSnapshot s;
+        QVERIFY(s.isEmpty());
+        QCOMPARE(s.documents.size(), 0);
+        QCOMPARE(s.activeDocumentIndex, -1);
+    }
+
+    void roundTripsThroughJson() {
+        WorkspaceSnapshot s;
+        DocumentSnapshot a;
+        a.filePath = "/designs/class_diagram.uml";
+        a.diagramType = static_cast<int>(DiagramType::ClassDiagram);
+        a.modified = true;
+        a.content = "@startuml\nclass Dog\n@enduml\n---STYLE---\ndiagram_type: 0\n";
+        DocumentSnapshot b;  // never-saved, tech stack board
+        b.filePath = "";
+        b.diagramType = static_cast<int>(DiagramType::TechStackDiagram);
+        b.modified = false;
+        b.content = "@startuml\n@enduml\n---STYLE---\ndiagram_type: 7\n";
+        s.documents = {a, b};
+        s.activeDocumentIndex = 1;
+
+        QString error;
+        WorkspaceSnapshot back = WorkspaceSnapshot::fromJson(s.toJson(), &error);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        QCOMPARE(back.documents.size(), 2);
+        QCOMPARE(back.activeDocumentIndex, 1);
+        QCOMPARE(back.documents[0].filePath, a.filePath);
+        QCOMPARE(back.documents[0].diagramType, a.diagramType);
+        QCOMPARE(back.documents[0].modified, true);
+        QCOMPARE(back.documents[0].content, a.content);
+        QCOMPARE(back.documents[1].filePath, QString());
+        QCOMPARE(back.documents[1].diagramType,
+                 static_cast<int>(DiagramType::TechStackDiagram));
+        QCOMPARE(back.documents[1].modified, false);
+        QCOMPARE(back.documents[1].content, b.content);
+    }
+
+    void emptyObjectParsesToEmptyWorkspace() {
+        QString error;
+        WorkspaceSnapshot s = WorkspaceSnapshot::fromJson("{}", &error);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        QVERIFY(s.isEmpty());
+        QCOMPARE(s.activeDocumentIndex, -1);
+    }
+
+    void malformedDocumentEntriesAreSkipped() {
+        QString error;
+        // One valid object, one non-object entry (skipped leniently).
+        WorkspaceSnapshot s = WorkspaceSnapshot::fromJson(
+            R"({"documents":[{"filePath":"a.uml"}, 42]})", &error);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        QCOMPARE(s.documents.size(), 1);
+        QCOMPARE(s.documents[0].filePath, QStringLiteral("a.uml"));
+        QCOMPARE(s.documents[0].diagramType, 0);   // missing field -> default
+        QCOMPARE(s.documents[0].modified, false);  // missing field -> default
+    }
+
+    void outOfRangeActiveIndexClampsToMinusOne() {
+        QString error;
+        WorkspaceSnapshot s = WorkspaceSnapshot::fromJson(
+            R"({"activeDocumentIndex":5,"documents":[{"filePath":"a.uml"}]})", &error);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        QCOMPARE(s.documents.size(), 1);
+        QCOMPARE(s.activeDocumentIndex, -1);  // 5 is out of range -> -1
+    }
+
+    void corruptJsonReturnsEmptyWithError() {
+        QString error;
+        WorkspaceSnapshot s = WorkspaceSnapshot::fromJson("{not valid json", &error);
+        QVERIFY(!error.isEmpty());
+        QVERIFY(s.isEmpty());
+    }
+
+    void nonObjectRootReturnsEmptyWithError() {
+        QString error;
+        WorkspaceSnapshot s = WorkspaceSnapshot::fromJson("[1,2,3]", &error);
+        QVERIFY(!error.isEmpty());
+        QVERIFY(s.isEmpty());
+    }
+};
+
+// ===========================================================================
 // Section 4: the AI-provider settings UI (SettingsDialog). Exercises the pure
 // model<->widget mapping (setSettings()/currentSettings()) and the token
 // masking, which the header documents as the testable surface — the OK/save
@@ -3922,6 +4011,10 @@ int main(int argc, char** argv) {
     }
     {
         TestSettings t;
+        status |= QTest::qExec(&t, argc, argv);
+    }
+    {
+        TestWorkspaceSnapshot t;
         status |= QTest::qExec(&t, argc, argv);
     }
     {
