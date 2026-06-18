@@ -1,5 +1,38 @@
 # Progress Log
 
+## 2026-06-18 — Verify and check off action logging (PRD Phase 5)
+
+**What changed**
+- No code change. Ticks the next unchecked task (PRD.md:934, Section 10 Phase 5),
+  "Add action logging." The behavior is already implemented, wired, and tested:
+  - `ActionLogMessage` (`src/widgets/ActionLogMessage.h`) models a logged user
+    action — an `ActionLogType` enum covering all PRD Section 6 actions (created/
+    saved document, added/edited/deleted/moved element, created tech stack
+    diagram, selected/deselected technology, applied AI diff, reverted workspace),
+    per-action factories, `typeLabel()`/`description()`, and an `HH:mm`
+    `formattedTime()`.
+  - `MainWindow::logAction()` (`src/MainWindow.cpp:942`) appends the action to the
+    `ChatPanel` along with a workspace snapshot. It is invoked from the real app
+    flows: document/tech-stack creation (`:642`, `:644`), save (`:693`, `:737`),
+    added element (`:1162`, `:1257`), selected/deselected technology (`:1236`,
+    `:1190`), applied AI diff (`:1041`), and revert (`:1093`).
+  - Rendered by the `ChatPanel` timeline alongside chat messages.
+- Checked off "Add action logging" in PRD.md (Section 10, Phase 5).
+
+**Tests/checks run**
+- `mingw32-make test` (Qt MinGW kit at `C:\Qt\Tools\mingw1310_64\bin` on PATH) —
+  full ctest suite builds and passes: 1/1 tests, 0 failures, 4.05s.
+- Pinned by `TestActionLogMessage` (`tests/test_main.cpp:4841`) covering factory
+  types, labels, and formatting, plus `ChatPanel` action-log + snapshot tests
+  (`:2690`, `:4435`, `:4628`, `:4660`).
+
+**What remains**
+- Phase 6 unchecked: parse structured JSON responses, apply safe file/workspace
+  operations, log AI changes (section-level implementation tasks are checked;
+  remaining work is verification + ticking the phase boxes).
+- Phase 7 unchecked: workspace snapshots and revert (section-level tasks checked).
+
+
 ## 2026-06-18 — Verify and check off grouped left toolbar (PRD Phase 3)
 
 **What changed**

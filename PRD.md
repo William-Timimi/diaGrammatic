@@ -931,7 +931,7 @@ Claude should work through these in small commits.
 * [x] Add minimisable bottom chat panel.
 * [x] Add user messages.
 * [x] Add AI messages.
-* [ ] Add action logging.
+* [x] Add action logging.
 * [x] Connect chat input to AI interface.
 
 ## Phase 6: Structured AI Changes
