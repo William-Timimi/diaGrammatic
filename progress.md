@@ -5618,3 +5618,11 @@ It is composed into the whole-document natural-language prompt by `naturalLangua
   "Tech stack diagrams can be summarized in natural language" and "Generated
   prompts remain deterministic enough to test." Plus Section 10 ordering
   checkboxes that lag behind already-completed work.
+
+## Verify tech stack diagrams can be summarized in natural language (PRD Section 9)
+
+**What changed:** Checked off the Section 9 acceptance criterion "Tech stack diagrams can be summarized in natural language." No code change was required — the behavior is already implemented and tested. `PromptGenerator::techStackToNaturalLanguage(const QList<QPair<QString,QString>>&)` (src/prompt/PromptGenerator.cpp:543) renders a deterministic English summary: "The tech stack diagram has no technologies selected." for an empty list, "The tech stack diagram includes React." for one, comma/"and"-joined lists for many, and `Name (labeled "label")` when a tech has a text label. `naturalLanguage()` (src/prompt/PromptGenerator.cpp:198) special-cases `DiagramType::TechStackDiagram`, collecting each `TechLogoComponent`'s name+label and producing the summary body.
+
+**Tests/checks run:** Ran the full suite with the Qt 6.11.1 + MinGW 13.1.0 toolchain on PATH (`mingw32-make test`) — build succeeded; ctest `uml_tests` passed (100%, 0 failures, 3.88s). Coverage: `techStackToNaturalLanguageReportsNoTechnologies`, `...DescribesSingleTechnology`, `...AppendsLabel`, `...JoinsTwoTechnologies`, `...JoinsThreeTechnologies`, `...SkipsNamelessEntries` (tests/test_main.cpp:5183+).
+
+**What remains (Section 9):** Only "Generated prompts remain deterministic enough to test." remains unchecked — the generators are pure/deterministic and already pinned by exact-match QCOMPARE tests, so this is a final verify-and-tick item. Section 10 "Suggested Implementation Order" also still has stale unchecked boxes duplicating completed work.
