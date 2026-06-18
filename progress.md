@@ -4955,3 +4955,33 @@
   independently from the UI" (implementation + `TestAiClient` stub tests already
   exist — a verification/check-off task). Sections 6–9 also have remaining
   unchecked items.
+
+## 2026-06-18 — Verify the AI interface can be tested independently from the UI (Section 5)
+
+**What changed**
+- Backed Section 5's final acceptance criterion "The AI interface can be tested
+  independently from the UI." No production code changed. The abstract `AiClient`
+  interface (`src/ai/AiClient.h`) is implemented in the test suite by a UI-free
+  test double `StubAiClient` (`tests/test_main.cpp`), which echoes the last user
+  message on success and fails gracefully when disabled. `TestAiClient` drives it
+  both directly and through a base pointer (`AiClientPtr`) in
+  `interfaceIsUsableThroughBasePointer()`, proving callers depend only on the
+  abstract interface, never a concrete provider type or any UI component.
+- Beyond the stub, the entire AI surface is exercised network-free and UI-free:
+  `TestClaudeAiClient`, `TestOpenAiClient`, `TestOllamaAiClient` pin provider
+  identity, the enabled/disabled gate, graceful not-configured failure, and the
+  static request-builder/response-parser wire helpers; `TestAiClientFactory`
+  builds clients from settings without instantiating any widget. Verified rather
+  than adding a redundant test.
+- Checked off the criterion in PRD.md (Section 5 Acceptance Criteria). All Section
+  5 acceptance criteria and implementation tasks are now complete.
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs on PATH): build succeeded, `1/1 Test #1: uml_tests ... Passed`,
+  100% passed (3.92s).
+
+**What remains**
+- Section 5 is fully complete. Sections 1 (numbered filenames / save-without-
+  dialog acceptance items), 6, 7, 8, and 9 still have unchecked acceptance
+  criteria; the Phase 1–8 checklist in Section 10 also has remaining items.

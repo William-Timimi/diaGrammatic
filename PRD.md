@@ -534,7 +534,7 @@ AiResponse
 * [x] If AI provider is `none`, attempts to send messages fail gracefully.
 * [x] API errors are shown to the user without crashing the app.
 * [x] Full API tokens are never displayed in error messages.
-* [ ] The AI interface can be tested independently from the UI.
+* [x] The AI interface can be tested independently from the UI.
 
 ## Implementation Tasks
 
