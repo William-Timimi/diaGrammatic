@@ -84,7 +84,7 @@ The user should only see a save dialog when:
 * [x] If the suggested filename already exists, the next available numbered filename is suggested.
 * [x] Numbering starts at `1`.
 * [x] Existing saved documents save without opening a dialog.
-* [ ] "Save As" always opens a dialog.
+* [x] "Save As" always opens a dialog.
 * [ ] Saving handles inaccessible or deleted file paths gracefully.
 
 ## Implementation Tasks

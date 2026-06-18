@@ -1,5 +1,38 @@
 # Progress Log
 
+## 2026-06-18 — Verify "Save As" always opens a dialog criterion (Section 1)
+
+**What changed**
+- No code change. This task ticks the next *implementable* unchecked Section 1
+  acceptance criterion, "\"Save As\" always opens a dialog." (The criterion above
+  it, the deployment diagram default, stays skipped — there is still no
+  `DiagramType::DeploymentDiagram` enumerator, and adding a whole new diagram type
+  is out of scope for a small verification task.) The behavior is already in place:
+  `MainWindow::saveAsDiagram()` (`src/MainWindow.cpp:698-740`) unconditionally calls
+  `QFileDialog::getSaveFileName(...)` (`src/MainWindow.cpp:723`) — there is no branch
+  that skips the dialog for already-saved documents. When the canvas already has a
+  path the dialog is pre-filled with it; otherwise it pre-fills a de-duplicated,
+  type-based default in the designs folder. The only early return is *after* the
+  dialog, when the user cancels (empty `filePath`). The matching implementation
+  task "Update Save As so it always opens the save dialog" was already checked.
+- Checked off "\"Save As\" always opens a dialog" in PRD.md (Section 1 Acceptance
+  Criteria).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.74s).
+- Save As is a `QFileDialog` GUI interaction, so verified by inspection: the action
+  always reaches `getSaveFileName` regardless of whether the canvas has a path.
+
+**What remains**
+- "Saving handles inaccessible or deleted file paths gracefully" is implemented
+  (`saveDiagram()` falls back to `saveAsDiagram()` when the folder is gone) but its
+  box is still unchecked. The deployment-diagram default filename criterion stays
+  unchecked until a `DeploymentDiagram` type is added.
+- Remaining acceptance-criteria boxes across Sections 3–9 and the Section 10 Phase
+  ordering checkboxes.
+
 ## 2026-06-18 — Verify existing-docs-save-without-dialog criterion (Section 1)
 
 **What changed**
