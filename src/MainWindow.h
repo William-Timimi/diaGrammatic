@@ -291,7 +291,10 @@ private:
     // baselining its undo history at the restored content. Finally selects the
     // snapshot's active document. Reuses createDiagramCanvas/addDiagramTab so
     // restored documents behave exactly like opened ones. An empty snapshot
-    // leaves only the Prompt Generator tab.
+    // leaves only the Prompt Generator tab. When the restored active document is a
+    // tech stack diagram, the technology toolbar's checkboxes are re-synced to the
+    // logos present on the restored canvas (PRD Section 8 "Restore tech stack
+    // diagram selections from a snapshot").
     void restoreWorkspaceState(const WorkspaceSnapshot& snapshot);
 
     // Constructs a DiagramComponent of the given ComponentType with a sensible

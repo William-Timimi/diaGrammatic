@@ -82,6 +82,14 @@ public:
     // particular order). Empty for non-tech-stack diagrams.
     QSet<QString> selectedTechnologies() const { return m_selectedTechIds; }
 
+    // Replaces the set of ticked technologies with `ids`. Used when the workspace
+    // is reverted/restored from a snapshot, to re-sync the toolbar checkboxes with
+    // the technology logos actually present on the restored tech stack canvas. If
+    // the tech stack catalogue is currently shown it is rebuilt so the checkboxes
+    // reflect `ids`. Does NOT emit technologyToggled — the canvas is already in the
+    // desired state, so this only updates the toolbar's checkbox display.
+    void setSelectedTechnologies(const QSet<QString>& ids);
+
 signals:
     // Emitted when a component button is clicked; type is the component to create.
     void componentRequested(ComponentType type);

@@ -253,6 +253,16 @@ void ComponentPalette::updateTechStack() {
     }
 }
 
+void ComponentPalette::setSelectedTechnologies(const QSet<QString>& ids) {
+    m_selectedTechIds = ids;
+    // If the tech stack catalogue is currently visible, rebuild so the checkboxes
+    // reflect the new selection. updateTechStack() applies setChecked BEFORE wiring
+    // each checkbox's toggled handler, so this rebuild emits no technologyToggled.
+    if (m_diagramType == DiagramType::TechStackDiagram && m_toolMode != ToolMode::Link) {
+        updateTechStack();
+    }
+}
+
 void ComponentPalette::updateConnections() {
     clearButtons();
 

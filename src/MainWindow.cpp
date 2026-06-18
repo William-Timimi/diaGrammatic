@@ -907,6 +907,26 @@ void MainWindow::restoreWorkspaceState(const WorkspaceSnapshot& snapshot) {
     }
     if (activeTabIndex >= 0)
         m_tabWidget->setCurrentIndex(activeTabIndex);
+
+    // Re-sync the technology toolbar with the restored board. Rebuilding the tabs
+    // fires onTabChanged (which rebuilds the palette using the PREVIOUS checkbox
+    // state), so the ticks could be stale after a revert. If the now-active
+    // document is a tech stack diagram, derive the selected set from the technology
+    // logos actually present on the restored canvas and push it to the palette
+    // (PRD Section 8 "Restore tech stack diagram selections from a snapshot").
+    if (DiagramCanvas* active = currentCanvas()) {
+        if (active->diagramType() == DiagramType::TechStackDiagram) {
+            QSet<QString> techIds;
+            for (DiagramComponent* comp : active->components()) {
+                if (comp->componentType() == ComponentType::TechLogo) {
+                    const QString id = static_cast<TechLogoComponent*>(comp)->techId();
+                    if (!id.isEmpty())
+                        techIds.insert(id);
+                }
+            }
+            m_componentPalette->setSelectedTechnologies(techIds);
+        }
+    }
 }
 
 void MainWindow::logAction(const ActionLogMessage& action) {

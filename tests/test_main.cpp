@@ -898,6 +898,7 @@ private slots:
     void connectionButtonsAreNotDraggable();
     void componentModeHasNoGroupTileAndIncludesNote();
     void techStackPaletteHasGroupedCheckboxesAndNoConnections();
+    void setSelectedTechnologiesSyncsChecksWithoutEmitting();
 };
 
 // Entering/leaving Link mode emits titleChanged so the dock heading flips
@@ -1060,6 +1061,49 @@ void TestComponentPalette::techStackPaletteHasGroupedCheckboxesAndNoConnections(
     palette.setToolMode(ToolMode::Link);
     for (ComponentButton* b : palette.findChildren<ComponentButton*>())
         QVERIFY(!b->isConnectionButton());
+}
+
+// Reverting the workspace from a snapshot re-syncs the technology toolbar with
+// the logos on the restored canvas via setSelectedTechnologies(): the ticked set
+// becomes exactly the supplied ids, the matching checkboxes are ticked, and NO
+// technologyToggled is emitted (the canvas is already in the desired state, so
+// re-syncing must not trigger add/remove on the canvas).
+void TestComponentPalette::setSelectedTechnologiesSyncsChecksWithoutEmitting() {
+    ComponentPalette palette;
+    palette.setDiagramType(DiagramType::TechStackDiagram);
+    palette.setToolMode(ToolMode::Selection);
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+
+    const QList<QCheckBox*> boxes = palette.findChildren<QCheckBox*>();
+    if (boxes.isEmpty())
+        QSKIP("tech manifest not reachable from the test working dir");
+
+    // Tick one box to discover its (manifest-driven) id, then clear so we start
+    // from an empty selection.
+    QSignalSpy discoverSpy(&palette, &ComponentPalette::technologyToggled);
+    boxes.first()->setChecked(true);
+    QVERIFY(!discoverSpy.isEmpty());
+    const QString knownId = discoverSpy.last().at(0).toString();
+    boxes.first()->setChecked(false);
+    QVERIFY(palette.selectedTechnologies().isEmpty());
+
+    // Now push that id via setSelectedTechnologies and assert no signal fires.
+    QSignalSpy toggleSpy(&palette, &ComponentPalette::technologyToggled);
+    palette.setSelectedTechnologies({knownId});
+    QCOMPARE(palette.selectedTechnologies(), QSet<QString>{knownId});
+    QVERIFY(toggleSpy.isEmpty());
+
+    // The matching checkbox is ticked after the rebuild, and exactly one is.
+    int checked = 0;
+    for (QCheckBox* b : palette.findChildren<QCheckBox*>())
+        if (b->isChecked())
+            ++checked;
+    QCOMPARE(checked, 1);
+
+    // Clearing the set unticks everything, still without emitting.
+    palette.setSelectedTechnologies({});
+    QVERIFY(palette.selectedTechnologies().isEmpty());
+    QVERIFY(toggleSpy.isEmpty());
 }
 
 // ===========================================================================

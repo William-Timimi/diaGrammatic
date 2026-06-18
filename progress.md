@@ -2939,3 +2939,53 @@
   toolbar checkbox state in `ComponentPalette` isn't yet part of the snapshot);
   warning/handling for file-backed changes; and tests for those.
 - Remaining PRD section 9 (natural-language prompts).
+
+## 2026-06-18 — Restore tech stack diagram selections from a snapshot (Section 8)
+
+**What changed**
+- After a revert/restore, the technology toolbar now reflects the technologies
+  actually on the restored board (PRD Section 8 "Restore tech stack diagram
+  selections from a snapshot"). The canvas's `TechLogoComponent`s already
+  round-trip through `DiagramSerializer`, so `restoreWorkspaceState` rebuilt the
+  logos correctly — but `ComponentPalette`'s checkbox state
+  (`m_selectedTechIds`) is preserved across rebuilds, so after a revert the ticks
+  could be stale (showing the pre-revert selection, not the restored one).
+- Added `ComponentPalette::setSelectedTechnologies(const QSet<QString>&)`
+  (`src/widgets/ComponentPalette.h` / `.cpp`): it replaces `m_selectedTechIds`
+  and, if the tech stack catalogue is currently shown, rebuilds it via
+  `updateTechStack()` so the checkboxes match. It does NOT emit
+  `technologyToggled` — `updateTechStack()` applies `setChecked` before wiring
+  each checkbox's `toggled` handler, so re-syncing never re-triggers an
+  add/remove on the canvas (which would otherwise duplicate/clear logos).
+- Wired it into `MainWindow::restoreWorkspaceState()` (`src/MainWindow.cpp`):
+  after the tabs are rebuilt and the active document selected, if the active
+  canvas is a `TechStackDiagram` it derives the selected id set from that
+  canvas's `TechLogoComponent`s (`techId()`) and pushes it to the palette via
+  `setSelectedTechnologies`. No-op for non-tech-stack active documents.
+- Updated the `restoreWorkspaceState()` header doc (`src/MainWindow.h`) and the
+  `ComponentPalette` header doc to describe the re-sync.
+- Checked off "Restore tech stack diagram selections from a snapshot" (Section 8
+  Implementation Tasks) and the "Reverting restores tech stack diagram
+  selections" acceptance criterion in PRD.md.
+
+**Tests/checks run**
+- Added `TestComponentPalette::setSelectedTechnologiesSyncsChecksWithoutEmitting`
+  in `tests/test_main.cpp`: on a `TechStackDiagram` palette it ticks a checkbox
+  to discover a real manifest id, clears it, then calls
+  `setSelectedTechnologies({id})` and asserts the selection becomes exactly that
+  id, exactly one checkbox is checked after the rebuild, and NO
+  `technologyToggled` is emitted; clearing the set unticks everything, still
+  silently. Skips gracefully if the manifest isn't reachable from the test
+  working dir.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.55s).
+- The `restoreWorkspaceState` tab teardown/rebuild runs on the live
+  `QTabWidget`, so the MainWindow wiring itself is verified by inspection
+  (consistent with the other chat/GUI-slot entries); the palette re-sync it
+  relies on is what the new test pins.
+
+**What remains (Section 8)**
+- Next unchecked: warning/handling for file-backed changes on revert; and
+  Section 8 tests/verification notes.
+- Remaining PRD section 9 (natural-language prompts).
