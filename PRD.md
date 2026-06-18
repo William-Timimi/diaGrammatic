@@ -715,7 +715,7 @@ Rules:
 * [x] The app can apply `update_workspace_document` operations.
 * [x] Applied operations are logged in chat.
 * [x] Failed operations are reported clearly.
-* [ ] Workspace snapshots are created before or after AI changes so the user can revert.
+* [x] Workspace snapshots are created before or after AI changes so the user can revert.
 
 ## Implementation Tasks
 

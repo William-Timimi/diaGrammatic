@@ -5404,3 +5404,11 @@
 **Tests/checks run:** `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0 on PATH) — full build succeeded; ctest suite `uml_tests` passed (100%, 0 failures, 3.79s).
 
 **What remains (Section 7):** Only "Workspace snapshots are created before or after AI changes so the user can revert" is still unchecked. Sections 8 and 9 also have remaining unchecked acceptance criteria. These appear largely implemented and should be verified/checked off one at a time.
+
+## 2026-06-18 — Verify workspace snapshots are created before/after AI changes (PRD Section 7)
+
+**What changed:** Checked off the final Section 7 acceptance criterion "Workspace snapshots are created before or after AI changes so the user can revert." No code change was required — the behavior is already implemented in `MainWindow::onChatMessageSubmitted` (src/MainWindow.cpp): a pre-change snapshot is captured with the echoed user message (`addChatMessage(ChatMessage::user(text), captureWorkspaceSnapshot())`, :956), and a post-apply snapshot is captured with the AI reply after `AiOperationApplier::apply()` runs (:1028-1029); each successfully-applied operation additionally logs an "Applied AI diff" action that captures its own post-apply snapshot via `logAction` (:1041). The snapshot store/retrieve plumbing is covered by `TestChatPanel::snapshotsAreStoredPerEntryAndClearWithMessages` and the `TestWorkspaceSnapshot` round-trip/capture tests; the GUI slot itself (which calls a real network client) is verified by inspection, consistent with prior Section 7 wiring criteria.
+
+**Tests/checks run:** `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0 with both kit `bin` dirs on PATH) — full build succeeded; ctest suite `uml_tests` passed (100%, 0 failures, 2.93s).
+
+**What remains:** Section 7 is now fully checked off. Section 8 still has unchecked acceptance criteria (snapshot-after-each-user-message/AI-response/user-action, select-and-revert-to-state, reverting logs a new chat action, reverting does not corrupt saved files) and Section 9 has unchecked natural-language description criteria — though most appear largely implemented and should be verified/checked off one at a time.
