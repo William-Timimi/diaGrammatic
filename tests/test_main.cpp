@@ -22,6 +22,7 @@
 #include <QJsonArray>
 
 #include "components/ClassComponent.h"
+#include "prompt/PromptGenerator.h"
 #include "components/InterfaceComponent.h"
 #include "components/ActorComponent.h"
 #include "components/GroupComponent.h"
@@ -4212,6 +4213,44 @@ private slots:
     }
 };
 
+// Section 9: natural-language prompt generation from UML (classes).
+class TestPromptGenerator : public QObject {
+    Q_OBJECT
+private slots:
+    void classToNaturalLanguageDescribesNamedClass() {
+        ClassComponent c;
+        c.setName("Dog");
+        QCOMPARE(PromptGenerator::classToNaturalLanguage(&c),
+                 QString("There is a class named Dog."));
+    }
+
+    void classToNaturalLanguageMarksAbstract() {
+        ClassComponent c;
+        c.setName("Animal");
+        c.setAbstract(true);
+        QCOMPARE(PromptGenerator::classToNaturalLanguage(&c),
+                 QString("There is an abstract class named Animal."));
+    }
+
+    void classToNaturalLanguageAppendsComment() {
+        ClassComponent c;
+        c.setName("Dog");
+        c.setComment("man's best friend");
+        QCOMPARE(PromptGenerator::classToNaturalLanguage(&c),
+                 QString("There is a class named Dog. It is described as: man's best friend."));
+    }
+
+    void classToNaturalLanguageHandlesEmptyName() {
+        ClassComponent c;  // no name set
+        QCOMPARE(PromptGenerator::classToNaturalLanguage(&c),
+                 QString("There is an unnamed class."));
+    }
+
+    void classToNaturalLanguageReturnsEmptyForNull() {
+        QVERIFY(PromptGenerator::classToNaturalLanguage(nullptr).isEmpty());
+    }
+};
+
 // ===========================================================================
 
 int main(int argc, char** argv) {
@@ -4335,6 +4374,10 @@ int main(int argc, char** argv) {
     }
     {
         TestActionLogMessage t;
+        status |= QTest::qExec(&t, argc, argv);
+    }
+    {
+        TestPromptGenerator t;
         status |= QTest::qExec(&t, argc, argv);
     }
     return status;

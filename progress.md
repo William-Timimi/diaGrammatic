@@ -3148,3 +3148,43 @@
   diagrams, preserve raw UML mode, and a settings UI control for the mode, plus
   tests. The `Settings::prompt.mode` field is now in place for the generator and
   UI tasks to consume.
+
+## 2026-06-18 — Natural-language prompt generation for classes (Section 9)
+
+**What changed**
+- Added `PromptGenerator::classToNaturalLanguage(ClassComponent*)` (declared in
+  `src/prompt/PromptGenerator.h`, implemented in `PromptGenerator.cpp`), the first
+  piece of Section 9's `natural_language` prompt mode. It renders the CLASS ITSELF
+  as a deterministic English sentence instead of PlantUML/Markdown:
+  - named, non-abstract: `"There is a class named Dog."`
+  - named, abstract: `"There is an abstract class named Animal."`
+  - empty name: `"There is an unnamed class."` /
+    `"There is an unnamed abstract class."`
+  - a non-empty `comment()` appends one sentence:
+    `" It is described as: <comment>."`
+  Returns an empty string for a null pointer.
+- This task is scoped to the class-level sentence only. Fields, methods,
+  parameters, return types, inheritance, associations and tech-stack summaries are
+  the separate, still-unchecked Section 9 tasks that will extend the
+  natural-language generator; wiring the mode into `PromptGenerator::generate()` /
+  `PromptWindow` (driven by `Settings::prompt.mode`) and a settings UI control are
+  likewise their own later tasks. The new helper is a public static so it can be
+  tested in isolation, matching the PRD's "deterministic enough to test" criterion.
+- Documented the helper fully in the header (output format + null behavior).
+- Checked off "Add natural language prompt generation for classes" in PRD.md
+  (Section 9 Implementation Tasks).
+
+**Tests/checks run**
+- Added a `TestPromptGenerator` fixture in `tests/test_main.cpp` (registered in
+  `main()`): asserts the named, abstract, with-comment, empty-name and null cases
+  of `classToNaturalLanguage`. Added the `prompt/PromptGenerator.h` include.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.47s).
+
+**What remains (Section 9)**
+- Next unchecked: natural-language generation for fields, methods, parameters,
+  return types, inheritance, associations and tech stack diagrams; preserving the
+  raw UML output mode; a settings UI control for the mode; and wiring the mode
+  into the generator/prompt window. The class-level sentence is now in place for
+  the field/method generators to build on.

@@ -168,6 +168,31 @@ QString PromptGenerator::generateGrouped(DiagramCanvas* canvas) {
     return prompt;
 }
 
+QString PromptGenerator::classToNaturalLanguage(ClassComponent* cls) {
+    if (!cls) {
+        return QString();
+    }
+
+    const QString name = cls->name().trimmed();
+    QString sentence;
+    if (name.isEmpty()) {
+        sentence = cls->isAbstract()
+            ? QStringLiteral("There is an unnamed abstract class.")
+            : QStringLiteral("There is an unnamed class.");
+    } else {
+        sentence = cls->isAbstract()
+            ? QString("There is an abstract class named %1.").arg(name)
+            : QString("There is a class named %1.").arg(name);
+    }
+
+    const QString comment = cls->comment().trimmed();
+    if (!comment.isEmpty()) {
+        sentence += QString(" It is described as: %1.").arg(comment);
+    }
+
+    return sentence;
+}
+
 QString PromptGenerator::getDiagramTypeName(DiagramType type) {
     switch (type) {
         case DiagramType::ClassDiagram:

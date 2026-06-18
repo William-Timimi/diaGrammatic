@@ -4,6 +4,7 @@
 #include "../DiagramType.h"
 
 class DiagramCanvas;
+class ClassComponent;
 
 /**
  * PromptGenerator
@@ -66,6 +67,20 @@ public:
     //    **Incoming relationships** bullet lists derived from connections whose
     //    from()/to() is this component (each rendered "from -> to").
     static QString generate(DiagramCanvas* canvas, PromptPreset preset);
+
+    // Natural-language description of a single UML class (Section 9 "natural_language"
+    // prompt mode). Renders the CLASS ITSELF as a readable English sentence rather
+    // than as PlantUML/Markdown; fields, methods, parameters, return types and
+    // relationships are described by later, separate generators.
+    //
+    // OUTPUT FORMAT (deterministic, one sentence):
+    //   - non-abstract, named "Dog":  "There is a class named Dog."
+    //   - abstract,     named "Dog":  "There is an abstract class named Dog."
+    //   - empty name:                 "There is an unnamed class." (or "...unnamed abstract class.")
+    // If the class has a non-empty comment(), one further sentence is appended:
+    //   " It is described as: <comment>."
+    // Returns an empty string when `cls` is null.
+    static QString classToNaturalLanguage(ClassComponent* cls);
 
 private:
     // Implementations of the three presets described above.
