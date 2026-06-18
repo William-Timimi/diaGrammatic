@@ -5664,3 +5664,23 @@ still has stale unchecked boxes that duplicate already-completed work in Section
   tested under Sections 1–9 (e.g. Save-dialog skip, settings, tech stack toolbar,
   chat UI, structured JSON parsing, snapshots/revert). Each should be similarly
   verified against existing code/tests and checked off one at a time.
+
+## Phase 1: Make normal Save skip the dialog for existing saved files (verified complete)
+
+- **What changed:** Checked off "Make normal Save skip the dialog for existing
+  saved files" in PRD.md Section 10 / Phase 1. Tracking-only duplicate of work
+  already completed under Section 1. Verified the behavior in code:
+  `MainWindow::saveDiagram()` (src/MainWindow.cpp:671) saves directly to
+  `canvas->filePath()` with no dialog when a path already exists, and only falls
+  back to `saveAsDiagram()` when there is no path or the path's folder is gone.
+  `MainWindow::saveAsDiagram()` (src/MainWindow.cpp:700) always opens the dialog.
+- **Tests/checks run:** `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0 on PATH) —
+  full build succeeded, ctest `uml_tests` passed (100%, 0 failed, 4.67s). The
+  serializer save test (tests/test_main.cpp:556-582) covers the no-dialog re-save
+  to the same path (overwrite + clear modified flag) and the graceful failure on
+  an inaccessible parent folder (returns false, keeps modified flag so MainWindow
+  can fall back to Save As).
+- **What remains:** Section 10 Phase 1 still has "Change style guide extension to
+  `.umlstyle`" (already done under Section 2 — a verify-and-tick item). Phases 2,
+  3, 5, 6, 7 also have stale unchecked boxes duplicating completed Section 1–9
+  work, to be verified and ticked one at a time.
