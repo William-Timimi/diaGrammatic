@@ -910,7 +910,7 @@ Claude should work through these in small commits.
 
 ## Phase 3: Tech Stack Diagrams
 
-* [ ] Add tech stack diagram document type.
+* [x] Add tech stack diagram document type.
 * [ ] Add technology manifest.
 * [ ] Add logo assets.
 * [ ] Add grouped left toolbar.

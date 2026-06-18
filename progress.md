@@ -5842,3 +5842,36 @@ live in Phases 3 (tech stack diagram type/manifest/logos/toolbar/checkboxes), 5
 (chat panel/messages/action logging), 6 (parse JSON / apply ops / log changes),
 and 7 (snapshots and revert). These are bookkeeping boxes that duplicate work
 under feature Sections 3, 6, 7, 8 — to be verified and ticked one at a time.
+
+---
+
+## 2026-06-18 — Verify and check off "Add tech stack diagram document type" (PRD Phase 3)
+
+**What changed:** Verified the "Add tech stack diagram document type" task is
+already implemented; checked it off in PRD.md Section 10, Phase 3. No source
+changes needed — fully covered by Section 3 (all of whose tasks/criteria are
+complete).
+
+**Verification:**
+- `DiagramType::TechStackDiagram` is declared in `src/DiagramType.h:36`
+  (appended after StyleGuide so the persisted raw-int order is preserved) with a
+  header comment noting it is a tech-stack board, not a UML diagram, and has no
+  connections/edges. Its board element `ComponentType::TechLogo`
+  (`src/DiagramType.h:85`) is likewise declared.
+- The type is wired throughout: a dedicated `TechStackCanvas`
+  (`src/TechStackCanvas.{h,cpp}`), `DiagramSerializer::defaultFileName()` /
+  `diagramTypeOf()` support (`src/serialization/DiagramSerializer.cpp`), the
+  grouped palette (`ComponentPalette::setDiagramType`), and prompt generation
+  (`PromptGenerator`).
+- Tests in `tests/test_main.cpp` exercise it: default filename
+  `tech_stack_diagram.uml` (line 499), save/detect/reopen round trip
+  (lines 648-681), palette grouping (1033/1079), and natural-language
+  summarization (5273).
+
+**Tests run:** `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0 on PATH) — full
+build succeeded, ctest `uml_tests` passed (100%, 0 failed, 3.10s).
+
+**What remains (PRD Phase 3):** "Add technology manifest", "Add logo assets",
+"Add grouped left toolbar", "Add checkbox selection" — all bookkeeping boxes
+duplicating completed work under Section 3, to be verified and ticked one at a
+time. Plus remaining summary boxes in Phases 5, 6, 7.
