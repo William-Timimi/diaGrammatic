@@ -76,7 +76,7 @@ The user should only see a save dialog when:
 * [x] New class diagrams suggest `class_diagram.uml` by default.
 * [x] New sequence diagrams suggest `sequence_diagram.uml` by default.
 * [x] New use case diagrams suggest `use_case_diagram.uml` by default.
-* [ ] New activity diagrams suggest `activity_diagram.uml` by default.
+* [x] New activity diagrams suggest `activity_diagram.uml` by default.
 * [ ] New state diagrams suggest `state_diagram.uml` by default.
 * [ ] New component diagrams suggest `component_diagram.uml` by default.
 * [ ] New deployment diagrams suggest `deployment_diagram.uml` by default.

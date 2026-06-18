@@ -1,5 +1,34 @@
 # Progress Log
 
+## 2026-06-18 — Verify activity-diagram default filename criterion (Section 1)
+
+**What changed**
+- No code change. This task ticks the next unchecked Section 1 acceptance
+  criterion, "New activity diagrams suggest `activity_diagram.uml` by default."
+  The behavior is already in place:
+  `DiagramSerializer::defaultFileName(DiagramType::ActivityDiagram)` returns
+  `activity_diagram.uml` (`src/serialization/DiagramSerializer.cpp:110`), and
+  `MainWindow::saveAsDiagram()` pre-fills the Save As dialog from that helper
+  (de-duplicated via `nextAvailableFileName`) when the canvas has no path yet.
+  The mapping is pinned by `TestSerializer::defaultFileNameMatchesDiagramType`
+  (`tests/test_main.cpp:490-491`, `QCOMPARE`s the ActivityDiagram default against
+  `"activity_diagram.uml"`).
+- Checked off "New activity diagrams suggest `activity_diagram.uml` by default"
+  in PRD.md (Section 1 Acceptance Criteria).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (2.80s).
+
+**What remains**
+- The remaining Section 1 acceptance-criteria boxes (state/component/tech-stack
+  default filenames, numbering, save-dialog skipping) are still unchecked though
+  most are implemented and tested; the deployment diagram criterion depends on a
+  `DiagramType` that doesn't exist yet.
+- Remaining acceptance-criteria boxes across Sections 3–9 and the Section 10
+  Phase ordering checkboxes.
+
 ## 2026-06-18 — Verify use-case-diagram default filename criterion (Section 1)
 
 **What changed**
