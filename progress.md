@@ -1,5 +1,32 @@
 # Progress Log
 
+## 2026-06-18 — Verify UML documents still use `.uml` (Section 2)
+
+**What changed**
+- This ticks the last unchecked Section 2 acceptance criterion, "UML documents
+  still use `.uml`." The behavior was already in place and pinned by
+  `TestSerializer::normalUmlDocumentsKeepUmlExtension`
+  (`tests/test_main.cpp:590-608`), which asserts every UML diagram type's
+  `DiagramSerializer::defaultFileName(...)` ends in `.uml` and never `.umlstyle`,
+  while only `StyleGuide` gets `.umlstyle`.
+- Small useful improvement: the test's `umlTypes` list was missing the two
+  newest UML diagram types, so I added `DiagramType::DeploymentDiagram` and
+  `DiagramType::TechStackDiagram` to it. Both default to `.uml`
+  (`deployment_diagram.uml`, `tech_stack_diagram.uml`), so the test now covers
+  the full set of UML types when pinning the criterion. No production code change.
+- Checked off "UML documents still use `.uml`" in PRD.md (Section 2 Acceptance
+  Criteria) — all Section 2 acceptance criteria and implementation tasks are now
+  checked.
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.58s).
+
+**What remains**
+- Section 2 is fully complete. Remaining acceptance-criteria boxes across
+  Sections 3–9 and the Section 10 Phase ordering checkboxes.
+
 ## 2026-06-18 — Verify existing style guide loading still works (Section 2)
 
 **What changed**

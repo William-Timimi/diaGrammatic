@@ -595,6 +595,8 @@ void TestSerializer::normalUmlDocumentsKeepUmlExtension() {
         DiagramType::ActivityDiagram,
         DiagramType::StateDiagram,
         DiagramType::ComponentDiagram,
+        DiagramType::DeploymentDiagram,
+        DiagramType::TechStackDiagram,
     };
     for (DiagramType type : umlTypes) {
         const QString name = DiagramSerializer::defaultFileName(type);
