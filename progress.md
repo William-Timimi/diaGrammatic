@@ -5626,3 +5626,23 @@ It is composed into the whole-document natural-language prompt by `naturalLangua
 **Tests/checks run:** Ran the full suite with the Qt 6.11.1 + MinGW 13.1.0 toolchain on PATH (`mingw32-make test`) — build succeeded; ctest `uml_tests` passed (100%, 0 failures, 3.88s). Coverage: `techStackToNaturalLanguageReportsNoTechnologies`, `...DescribesSingleTechnology`, `...AppendsLabel`, `...JoinsTwoTechnologies`, `...JoinsThreeTechnologies`, `...SkipsNamelessEntries` (tests/test_main.cpp:5183+).
 
 **What remains (Section 9):** Only "Generated prompts remain deterministic enough to test." remains unchecked — the generators are pure/deterministic and already pinned by exact-match QCOMPARE tests, so this is a final verify-and-tick item. Section 10 "Suggested Implementation Order" also still has stale unchecked boxes duplicating completed work.
+
+## Verify generated prompts remain deterministic enough to test (PRD Section 9)
+
+**What changed:** Closed the final Section 9 acceptance criterion "Generated
+prompts remain deterministic enough to test." Added a focused unit test
+`naturalLanguageIsDeterministic` to `TestPromptGenerator` (tests/test_main.cpp)
+that builds a class diagram (Dog with a field + method, Animal, and a
+Generalization), generates the natural-language prompt, and asserts: (a) a second
+call on the same canvas returns byte-identical output, and (b) a freshly rebuilt
+identical canvas also returns the same output — proving stable element ordering
+and no timestamps/randomness. Ticked PRD line 873.
+
+**Tests/checks run:** `mingw32-make test` (MinGW 13.1.0 toolchain on PATH) — build
+succeeded; ctest `uml_tests` passed (100%, 0 failed, 3.40s), including the new
+determinism test.
+
+**What remains (Section 9):** All Section 9 acceptance criteria and implementation
+tasks are now checked. The Section 10 "Suggested Implementation Order" checklist
+still has stale unchecked boxes that duplicate already-completed work in Sections
+1–9; those are tracking artifacts, not new work.

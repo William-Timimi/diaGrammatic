@@ -5281,6 +5281,39 @@ private slots:
         QVERIFY(PromptGenerator::naturalLanguage(nullptr).isEmpty());
     }
 
+    // Section 9 acceptance "Generated prompts remain deterministic enough to
+    // test": the generators are pure functions of the diagram, so building the
+    // same diagram and generating twice must yield byte-identical output (stable
+    // element ordering, no timestamps/randomness). This is what lets every other
+    // natural-language test pin exact sentences.
+    void naturalLanguageIsDeterministic() {
+        auto buildCanvas = [](DiagramCanvas* canvas) {
+            ClassComponent* dog = new ClassComponent();
+            dog->setId("dog");
+            dog->setName("Dog");
+            dog->setFields({{"", "name", "string", ""}});
+            dog->setMethods({{"", "bark", "soundSpace: SoundSpace", "void", ""}});
+            ClassComponent* animal = new ClassComponent();
+            animal->setId("animal");
+            animal->setName("Animal");
+            canvas->addComponent(dog);
+            canvas->addComponent(animal);
+            canvas->addConnection(
+                new Connection(dog, animal, ConnectionType::Generalization));
+        };
+
+        DiagramCanvas first(DiagramType::ClassDiagram);
+        buildCanvas(&first);
+        const QString a = PromptGenerator::naturalLanguage(&first);
+        // Same canvas, generated again: identical output.
+        QCOMPARE(PromptGenerator::naturalLanguage(&first), a);
+        // Freshly rebuilt identical canvas: still identical output.
+        DiagramCanvas second(DiagramType::ClassDiagram);
+        buildCanvas(&second);
+        QCOMPARE(PromptGenerator::naturalLanguage(&second), a);
+        QVERIFY(!a.isEmpty());
+    }
+
     // Section 9 mode dispatch: generateForMode() routes to the right generator
     // based on a Settings::prompt.mode string. "raw_uml" -> rawUml(); the default
     // "natural_language" and any unknown/empty value -> naturalLanguage().
