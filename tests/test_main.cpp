@@ -2549,6 +2549,53 @@ private slots:
         QCOMPARE(restored1.components().size(), 1);
         QCOMPARE(restored1.components().first()->id(), QString("uc-1"));
     }
+
+    // Section 8: "Restore tech stack diagram selections from a snapshot." After a
+    // revert, MainWindow::restoreWorkspaceState re-syncs the technology toolbar by
+    // deriving the selected set from the TechLogoComponents present on the restored
+    // tech stack board and pushing it to the palette. The palette push itself is
+    // GUI-bound (verified by inspection); this pins the data path behind it — a
+    // captured tech stack board must round-trip through WorkspaceSnapshot JSON and,
+    // when restored into a fresh TechStackCanvas, yield exactly the technology ids
+    // that were selected when it was captured.
+    void techStackSnapshotRestoresSelectedTechnologies() {
+        TechStackCanvas board;
+        TechLogoComponent* react = new TechLogoComponent();
+        react->setId("tech-react");
+        react->setTechId("react");
+        react->setName("React");
+        react->setLogoPath("assets/tech_logos/react.svg");
+        board.addComponent(react);
+        TechLogoComponent* lambda = new TechLogoComponent();
+        lambda->setId("tech-lambda");
+        lambda->setTechId("aws_lambda");
+        lambda->setName("AWS Lambda");
+        lambda->setLogoPath("assets/tech_logos/aws_lambda.svg");
+        board.addComponent(lambda);
+
+        WorkspaceSnapshot snapshot = MainWindow::captureWorkspaceState({&board}, 0);
+        QCOMPARE(snapshot.documents.size(), 1);
+        QCOMPARE(snapshot.documents[0].diagramType,
+                 static_cast<int>(DiagramType::TechStackDiagram));
+
+        QString error;
+        WorkspaceSnapshot back = WorkspaceSnapshot::fromJson(snapshot.toJson(), &error);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        QCOMPARE(back.documents.size(), 1);
+
+        // Restore into a fresh board and derive the selected-technology set exactly
+        // as restoreWorkspaceState does before calling setSelectedTechnologies().
+        TechStackCanvas restored;
+        restored.restoreFromSnapshot(back.documents[0].content);
+        QSet<QString> techIds;
+        for (DiagramComponent* comp : restored.components()) {
+            if (comp->componentType() == ComponentType::TechLogo)
+                techIds.insert(static_cast<TechLogoComponent*>(comp)->techId());
+        }
+        QCOMPARE(techIds.size(), 2);
+        QVERIFY(techIds.contains("react"));
+        QVERIFY(techIds.contains("aws_lambda"));
+    }
 };
 
 // ===========================================================================

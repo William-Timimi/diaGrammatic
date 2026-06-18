@@ -3025,3 +3025,37 @@
   notes" (the snapshot capture/restore round-trips are already pinned by
   `TestWorkspaceSnapshot`/`TestComponentPalette`).
 - Remaining PRD section 9 (natural-language prompts).
+
+## 2026-06-18 — Tech stack selection restore test; closes Section 8 (Section 8)
+
+**What changed**
+- Added `TestWorkspaceSnapshot::techStackSnapshotRestoresSelectedTechnologies` in
+  `tests/test_main.cpp`, completing Section 8's final Implementation Task ("Add
+  tests or manual verification notes"). The existing fixture covered JSON
+  round-trip, multi-document capture/restore, and logged-action snapshots, but the
+  "Restore tech stack diagram selections from a snapshot" path was previously only
+  verified by inspection. The new test pins the data path behind
+  `MainWindow::restoreWorkspaceState`'s technology-toolbar re-sync: it builds a
+  `TechStackCanvas` carrying two `TechLogoComponent`s (react, aws_lambda), captures
+  it via `MainWindow::captureWorkspaceState`, round-trips through
+  `WorkspaceSnapshot` JSON, restores into a fresh `TechStackCanvas`, and derives the
+  selected-technology `QSet<QString>` exactly as `restoreWorkspaceState` does before
+  calling `m_componentPalette->setSelectedTechnologies()`. It asserts both ids come
+  back. The palette push itself stays GUI-bound (verified by inspection), as noted
+  in the prior entries.
+- No production-code change — the capture/restore logic was already in place; this
+  test guards the selection-restore behavior against regression. This checks off
+  the last unchecked Section 8 Implementation Task in PRD.md.
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.66s).
+
+**What remains**
+- All Section 8 Implementation Tasks are now checked. Some Section 8
+  Acceptance-Criteria boxes remain unchecked (e.g. "A snapshot is created after
+  each user chat message", "Reverting logs a new chat action") — these are
+  effectively satisfied by the implemented capture/log/revert flow but their
+  checkboxes are left for a dedicated acceptance-criteria pass.
+- Remaining PRD section 9 (natural-language prompt generation from UML).

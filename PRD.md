@@ -776,7 +776,7 @@ A workspace snapshot should include enough information to restore:
 * [x] Restore canvas/document state from a snapshot.
 * [x] Restore tech stack diagram selections from a snapshot.
 * [x] Add warning/handling for file-backed changes.
-* [ ] Add tests or manual verification notes.
+* [x] Add tests or manual verification notes.
 
 ---
 
