@@ -706,8 +706,8 @@ Rules:
 * [ ] AI responses are requested as structured JSON.
 * [ ] The app validates AI JSON before applying changes.
 * [ ] Invalid JSON is shown as an error without crashing.
-* [ ] The chat displays the `message` field.
-* [ ] The app does not display raw patch content as the main chat response unless requested.
+* [x] The chat displays the `message` field.
+* [x] The app does not display raw patch content as the main chat response unless requested.
 * [ ] The app can apply `replace_file` operations.
 * [ ] The app can apply `create_file` operations.
 * [x] The app can apply `delete_file` operations.
@@ -729,7 +729,7 @@ Rules:
 * [x] Add support for `delete_file`.
 * [x] Add support for `patch_file`.
 * [x] Add support for `update_workspace_document`.
-* [ ] Display the user-facing `message` in chat.
+* [x] Display the user-facing `message` in chat.
 * [ ] Log applied operations in chat.
 * [ ] Add tests or manual verification notes.
 
@@ -939,7 +939,7 @@ Claude should work through these in small commits.
 * [x] Add structured AI system prompt.
 * [ ] Parse structured JSON responses.
 * [ ] Apply safe file/workspace operations.
-* [ ] Display user-facing messages correctly.
+* [x] Display user-facing messages correctly.
 * [ ] Log AI changes.
 
 ## Phase 7: Snapshots and Revert

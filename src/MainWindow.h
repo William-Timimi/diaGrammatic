@@ -164,7 +164,10 @@ private slots:
     // validated as the structured JSON the system prompt requests
     // (StructuredAiResponseParser): an invalid/malformed response is surfaced as a
     // "System" entry ("AI returned an invalid response: <reason>") rather than
-    // crashing or echoing raw JSON, and a valid reply is appended as an "AI" entry.
+    // crashing or echoing raw JSON. For a valid reply, ONLY the structured
+    // `message` field is appended as an "AI" entry (never the raw JSON or operation
+    // content); if `message` is empty it falls back to `summary`, then to a neutral
+    // placeholder so the user always sees a reply.
     void onChatMessageSubmitted(const QString& text);
 
     // Receiver for the ChatPanel's revertRequested signal. Reverts the workspace

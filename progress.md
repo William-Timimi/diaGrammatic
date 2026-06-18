@@ -2492,3 +2492,38 @@
   acceptance criteria (system prompt, JSON validation, invalid-JSON handling,
   snapshots) are also still unchecked.
 - Remaining PRD sections 8–9 (snapshots/revert, natural-language prompts).
+
+## 2026-06-18 — Display the user-facing `message` in chat (Section 7)
+
+**What changed**
+- `MainWindow::onChatMessageSubmitted()` (`src/MainWindow.cpp`) previously echoed
+  the provider's `response.rawText` (the raw structured JSON) into the chat as the
+  "AI" reply. It now displays ONLY the parsed `structured.message` field, so the
+  user sees the natural-language reply rather than JSON or operation/patch content
+  — satisfying Section 7's "display the user-facing `message`" task and the
+  acceptance criteria "The chat displays the `message` field" and "The app does not
+  display raw patch content as the main chat response unless requested".
+- Added a small fallback so a successful-but-empty `message` does not render a
+  blank chat entry: it falls back to the structured `summary`, then to a neutral
+  placeholder ("(The AI returned no message.)"). The invalid/malformed-JSON path is
+  unchanged (still a "System" entry with the parser's reason).
+- Updated the `onChatMessageSubmitted` header doc in `src/MainWindow.h` to describe
+  the message-only display and the empty-message fallback.
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.22s).
+- The change is inside a slot that drives a live AiClient + ChatPanel, so the
+  display itself is verified by inspection (consistent with the other chat/GUI
+  entries): a valid structured reply now appends `structured.message` as the "AI"
+  entry; an empty message falls back to `summary`/placeholder; raw JSON is no longer
+  shown. The structured parser it relies on is already covered by Section 7's
+  parser tests.
+
+**What remains (Section 7)**
+- Still unchecked: logging applied operations in chat, and the Section 7
+  tests/verification-notes task. Several Section 7 acceptance criteria (system
+  prompt, JSON validation, invalid-JSON handling, snapshots) are also still
+  unchecked.
+- Remaining PRD sections 8–9 (snapshots/revert, natural-language prompts).

@@ -854,9 +854,7 @@ void MainWindow::onChatMessageSubmitted(const QString& text) {
     // validate it before doing anything with it. If the model returned malformed
     // or unsupported data, surface the parser's reason as a system message rather
     // than crashing or dumping raw JSON into the chat as if it were a reply.
-    // (Applying operations and showing only the user-facing `message` field are
-    // separate, later Section 7 tasks; for now a valid reply still echoes its raw
-    // text.)
+    // (Applying operations is a separate, later Section 7 task.)
     StructuredAiResponse structured;
     QString parseError;
     if (!StructuredAiResponseParser::parse(response.rawText, &structured, &parseError)) {
@@ -866,7 +864,17 @@ void MainWindow::onChatMessageSubmitted(const QString& text) {
         return;
     }
 
-    m_chatPanel->addChatMessage(ChatMessage::ai(response.rawText),
+    // Display ONLY the user-facing `message` field in chat (PRD Section 7) — never
+    // the raw JSON or operation/patch content. Fall back to the `summary` (and then
+    // a neutral placeholder) if the model produced no `message` text so the user
+    // always sees a reply rather than a blank entry.
+    QString display = structured.message.trimmed();
+    if (display.isEmpty())
+        display = structured.summary.trimmed();
+    if (display.isEmpty())
+        display = QStringLiteral("(The AI returned no message.)");
+
+    m_chatPanel->addChatMessage(ChatMessage::ai(display),
         captureWorkspaceSnapshot());
 }
 
