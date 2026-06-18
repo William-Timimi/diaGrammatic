@@ -1,5 +1,37 @@
 # Progress Log
 
+## 2026-06-18 — Verify style guide save dialogs filter for `.umlstyle` (Section 2)
+
+**What changed**
+- No code change. This task ticks the next unchecked Section 2 acceptance
+  criterion, "Style guide save dialogs filter for `.umlstyle` files." The behavior
+  is already in place: `MainWindow::saveAsDiagram()`
+  (`src/MainWindow.cpp:719-725`) selects the save filter by diagram type —
+  `"Style Guide (*.umlstyle);;All Files (*)"` for `DiagramType::StyleGuide` and
+  `"UML Diagram (*.uml);;All Files (*)"` for every other type — and passes it to
+  `QFileDialog::getSaveFileName(...)`. The complementary Open dialog
+  (`src/MainWindow.cpp:649-651`) also offers a dedicated `Style Guide (*.umlstyle)`
+  filter alongside the combined `*.uml *.umlstyle` filter. The matching
+  implementation task "Change the style guide file filter to use `.umlstyle`" was
+  already checked.
+- Checked off "Style guide save dialogs filter for `.umlstyle` files" in PRD.md
+  (Section 2 Acceptance Criteria).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.46s).
+- The save-dialog filter is a `QFileDialog` GUI interaction, so verified by
+  inspection: a StyleGuide canvas reaches `getSaveFileName` with the `.umlstyle`
+  filter, all other types with the `.uml` filter.
+
+**What remains**
+- The remaining Section 2 acceptance criteria (existing style guide loading still
+  works, UML documents still use `.uml`) are implemented and tested but still have
+  unchecked boxes.
+- Remaining acceptance-criteria boxes across Sections 3–9 and the Section 10 Phase
+  ordering checkboxes.
+
 ## 2026-06-18 — Verify style guides default to `style_guide.umlstyle` (Section 2)
 
 **What changed**
