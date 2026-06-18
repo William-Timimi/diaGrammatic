@@ -332,6 +332,22 @@ QString PromptGenerator::parametersToNaturalLanguage(const ClassMethod& method) 
     return QString("%1 takes %2.").arg(subject, list);
 }
 
+QString PromptGenerator::returnTypeToNaturalLanguage(const ClassMethod& method) {
+    const QString name = method.name.trimmed();
+    if (name.isEmpty()) {
+        return QString();
+    }
+
+    const QString subject = QString("The %1 method").arg(name);
+
+    const QString returnType = method.returnType.trimmed();
+    if (returnType.isEmpty()) {
+        return QString("%1 has no declared return type.").arg(subject);
+    }
+
+    return QString("%1 returns %2.").arg(subject, returnType);
+}
+
 QString PromptGenerator::getDiagramTypeName(DiagramType type) {
     switch (type) {
         case DiagramType::ClassDiagram:

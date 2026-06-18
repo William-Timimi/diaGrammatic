@@ -150,6 +150,22 @@ public:
     // Returns an empty string when the method has no name.
     static QString parametersToNaturalLanguage(const ClassMethod& method);
 
+    // Natural-language description of a single method's RETURN TYPE (Section 9
+    // "natural_language" prompt mode). Renders one readable English sentence about
+    // what the method returns, keyed on the method's own name. This generator
+    // describes ONLY the return type; the method's visibility and parameters are
+    // handled by separate generators.
+    //
+    // The `method.returnType` text is used verbatim (trimmed). "void" is rendered
+    // as-is (i.e. "returns void"), matching the PRD example.
+    //
+    // OUTPUT FORMAT (deterministic, one sentence; subject is "The <name> method"):
+    //   - typed:        "The bark method returns void."
+    //   - typed:        "The area method returns int."
+    //   - no return type: "The bark method has no declared return type."
+    // Returns an empty string when the method has no name.
+    static QString returnTypeToNaturalLanguage(const ClassMethod& method);
+
 private:
     // Implementations of the three presets described above.
     static QString generateOverviewFirst(DiagramCanvas* canvas);

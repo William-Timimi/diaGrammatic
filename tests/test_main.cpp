@@ -4389,6 +4389,35 @@ private slots:
         m.parameters = "x: int";
         QVERIFY(PromptGenerator::parametersToNaturalLanguage(m).isEmpty());
     }
+
+    void returnTypeToNaturalLanguageDescribesVoid() {
+        ClassMethod m;
+        m.name = "bark";
+        m.returnType = "void";
+        QCOMPARE(PromptGenerator::returnTypeToNaturalLanguage(m),
+                 QString("The bark method returns void."));
+    }
+
+    void returnTypeToNaturalLanguageDescribesTypedReturn() {
+        ClassMethod m;
+        m.name = "area";
+        m.returnType = "int";
+        QCOMPARE(PromptGenerator::returnTypeToNaturalLanguage(m),
+                 QString("The area method returns int."));
+    }
+
+    void returnTypeToNaturalLanguageReportsNoReturnType() {
+        ClassMethod m;
+        m.name = "bark";  // no returnType
+        QCOMPARE(PromptGenerator::returnTypeToNaturalLanguage(m),
+                 QString("The bark method has no declared return type."));
+    }
+
+    void returnTypeToNaturalLanguageReturnsEmptyForNamelessMethod() {
+        ClassMethod m;  // no name
+        m.returnType = "void";
+        QVERIFY(PromptGenerator::returnTypeToNaturalLanguage(m).isEmpty());
+    }
 };
 
 // ===========================================================================

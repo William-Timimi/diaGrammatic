@@ -1,5 +1,36 @@
 # Progress Log
 
+## 2026-06-18 — Natural language prompt generation for return types (Section 9)
+
+**What changed**
+- Added `PromptGenerator::returnTypeToNaturalLanguage(const ClassMethod&)`
+  (declared in `src/prompt/PromptGenerator.h`, implemented in the `.cpp`),
+  mirroring the existing method/parameter generators. It renders one deterministic
+  English sentence about a method's return type, keyed on the method's own name:
+  - `void` → `"The bark method returns void."` (rendered as-is, per the PRD example)
+  - any type → `"The area method returns int."`
+  - no return type → `"The bark method has no declared return type."`
+  - nameless method → empty string (matching the other generators).
+  The `returnType` is used verbatim (trimmed). This covers only the return type;
+  visibility and parameters remain in their own generators.
+- Documented the new function in the header.
+
+**Tests/checks run**
+- Added four cases to `TestPromptGenerator` in `tests/test_main.cpp`:
+  `returnTypeToNaturalLanguageDescribesVoid`, `...DescribesTypedReturn`,
+  `...ReportsNoReturnType`, and `...ReturnsEmptyForNamelessMethod`.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.26s).
+- Checked off "Add natural language prompt generation for return types" in PRD.md
+  (Section 9 Implementation Tasks).
+
+**What remains (Section 9)**
+- Still unchecked: natural language generation for inheritance, associations, and
+  tech stack diagrams; preserve raw UML output mode; and the Section 9
+  tests/verification-notes task.
+- Remaining PRD sections 5–8 acceptance criteria and Section 9 items above.
+
 ## 2026-06-18 — Document-type-based default UML filenames (Phase 1)
 
 **What changed**
