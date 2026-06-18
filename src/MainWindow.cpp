@@ -57,6 +57,25 @@
 #include <QDir>
 #include <QFileInfo>
 
+namespace {
+// Human-readable tab title for a diagram type, used when a restored document has
+// no saved file path to derive a title from. Mirrors the type names used by the
+// New Diagram picker.
+QString diagramTypeTitle(DiagramType type) {
+    switch (type) {
+        case DiagramType::ClassDiagram:     return "Class Diagram";
+        case DiagramType::UseCaseDiagram:   return "Use Case Diagram";
+        case DiagramType::SequenceDiagram:  return "Sequence Diagram";
+        case DiagramType::ActivityDiagram:  return "Activity Diagram";
+        case DiagramType::StateDiagram:     return "State Diagram";
+        case DiagramType::ComponentDiagram: return "Component Diagram";
+        case DiagramType::StyleGuide:       return "Style Guide";
+        case DiagramType::TechStackDiagram: return "Tech Stack Diagram";
+        default:                            return "Diagram";
+    }
+}
+}  // namespace
+
 MainWindow::MainWindow(QWidget* parent)
     : QMainWindow(parent)
     , m_centralStack(new QStackedWidget(this))
@@ -845,6 +864,51 @@ WorkspaceSnapshot MainWindow::captureWorkspaceState(const QList<DiagramCanvas*>&
     return snapshot;
 }
 
+void MainWindow::restoreWorkspaceState(const WorkspaceSnapshot& snapshot) {
+    // Rebuild the whole multi-document workspace from `snapshot` (PRD Section 8
+    // "Restore canvas/document state from a snapshot"). Remove every existing
+    // document tab (the permanent Prompt Generator tab is left untouched — it is
+    // not a DiagramCanvas), then recreate one tab per snapshot document, in order,
+    // reusing the same canvas construction + deserialization as open/new so a
+    // restored document behaves exactly like a freshly opened one.
+    QList<DiagramCanvas*> stale;
+    for (int i = 0; i < m_tabWidget->count(); ++i) {
+        if (DiagramCanvas* canvas = qobject_cast<DiagramCanvas*>(m_tabWidget->widget(i)))
+            stale.append(canvas);
+    }
+    for (DiagramCanvas* canvas : stale) {
+        int idx = m_tabWidget->indexOf(canvas);
+        if (idx >= 0)
+            m_tabWidget->removeTab(idx);
+        canvas->deleteLater();
+    }
+    m_promptTabIndex = m_tabWidget->indexOf(m_promptWindow);
+
+    // Recreate each document tab. addDiagramTab selects each tab as it is added,
+    // so the active document is selected explicitly afterwards.
+    int activeTabIndex = -1;
+    for (int i = 0; i < snapshot.documents.size(); ++i) {
+        const DocumentSnapshot& doc = snapshot.documents[i];
+        DiagramType type = static_cast<DiagramType>(doc.diagramType);
+        DiagramCanvas* canvas = createDiagramCanvas(type);
+        if (!doc.content.isEmpty())
+            DiagramSerializer::deserialize(canvas, doc.content);
+        canvas->setFilePath(doc.filePath);
+        // Baseline the undo history at the restored content, then re-apply the
+        // captured unsaved-changes flag (resetHistory clears it).
+        canvas->resetHistory();
+        canvas->setModified(doc.modified);
+        const QString title = doc.filePath.isEmpty()
+            ? diagramTypeTitle(type)
+            : QFileInfo(doc.filePath).fileName();
+        int idx = addDiagramTab(canvas, title);
+        if (i == snapshot.activeDocumentIndex)
+            activeTabIndex = idx;
+    }
+    if (activeTabIndex >= 0)
+        m_tabWidget->setCurrentIndex(activeTabIndex);
+}
+
 void MainWindow::logAction(const ActionLogMessage& action) {
     if (!m_chatPanel)
         return;
@@ -957,38 +1021,31 @@ void MainWindow::onChatRevertRequested(int index) {
 
     // Restore the workspace snapshot captured immediately after the selected
     // timeline entry (empty when that entry had no snapshot). The stored string
-    // is a full WorkspaceSnapshot JSON; this first version reverts only the
-    // active document's content into the current canvas (restoring every tab is
-    // a later Section 8 task).
+    // is a full WorkspaceSnapshot JSON; restoreWorkspaceState rebuilds every
+    // document tab from it, not just the active one.
     const QString snapshotJson = m_chatPanel->snapshotAt(index);
     if (snapshotJson.isEmpty())
         return;
 
     WorkspaceSnapshot snapshot = WorkspaceSnapshot::fromJson(snapshotJson.toUtf8());
-    if (snapshot.activeDocumentIndex < 0 ||
-        snapshot.activeDocumentIndex >= snapshot.documents.size())
+    if (snapshot.isEmpty())
         return;
 
-    DiagramCanvas* canvas = currentCanvas();
-    if (!canvas)
-        return;
-
-    // Reverting replaces the current canvas contents, so make it a deliberate,
+    // Reverting replaces the workspace contents, so make it a deliberate,
     // user-confirmed action rather than something an accidental double-click can
-    // trigger silently (PRD Section 8 revert-from-selected-message UI). The
-    // revert is undoable, which the prompt notes.
+    // trigger silently (PRD Section 8 revert-from-selected-message UI).
     const QMessageBox::StandardButton choice = QMessageBox::question(
         this, tr("Revert workspace"),
         tr("Revert the workspace to the state immediately after this chat entry?\n\n"
-           "The current diagram contents will be replaced. You can undo this."),
+           "Every open diagram will be replaced with the snapshot's documents."),
         QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
     if (choice != QMessageBox::Yes)
         return;
 
-    canvas->restoreFromSnapshot(snapshot.documents[snapshot.activeDocumentIndex].content);
+    restoreWorkspaceState(snapshot);
 
     // Reverting logs a new action in the chat (PRD Section 6/8). logAction()
-    // captures a fresh snapshot of the now-restored canvas for this entry.
+    // captures a fresh snapshot of the now-restored workspace for this entry.
     logAction(ActionLogMessage::revertedWorkspace());
 }
 

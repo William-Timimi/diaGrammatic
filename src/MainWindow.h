@@ -194,14 +194,12 @@ private slots:
     // Receiver for the ChatPanel's revertRequested signal. Reverts the workspace
     // to the snapshot captured immediately after the selected timeline entry: it
     // reads ChatPanel::snapshotAt(index) (a WorkspaceSnapshot JSON string), parses
-    // it, and restores the snapshot's active document content into the current
-    // canvas via DiagramCanvas::restoreFromSnapshot (which rebuilds the diagram
-    // and makes the revert undoable), then logs a "Reverted workspace" action to
-    // the chat. Because reverting replaces the current canvas contents, it first
-    // asks the user to confirm via a Yes/No message box (defaulting to No) and is
-    // a no-op if they decline. Also a no-op when the entry has no snapshot or
-    // there is no active diagram canvas. (First version reverts the current
-    // canvas only; restoring every document/tab is a later PRD Section 8 task.)
+    // it, and rebuilds the ENTIRE workspace from it via restoreWorkspaceState
+    // (every document tab, not just the active one), then logs a "Reverted
+    // workspace" action to the chat. Because reverting replaces the workspace
+    // contents, it first asks the user to confirm via a Yes/No message box
+    // (defaulting to No) and is a no-op if they decline. Also a no-op when the
+    // entry has no snapshot or the parsed snapshot is empty.
     void onChatRevertRequested(int index);
 
     // --- Diagram management (signal handlers) ---
@@ -284,6 +282,17 @@ private:
     // live UI: no modified-flag change and no I/O. The string-based
     // captureWorkspaceSnapshot() wraps this and serializes it to JSON.
     WorkspaceSnapshot captureWorkspaceState();
+
+    // Rebuild the entire workspace from `snapshot` (PRD Section 8 revert/restore):
+    // removes every existing document tab (the permanent Prompt Generator tab is
+    // kept), then recreates one diagram tab per snapshot document in order —
+    // constructing the right canvas subclass for each DiagramType, deserializing
+    // its captured content, restoring its file path and unsaved-changes flag, and
+    // baselining its undo history at the restored content. Finally selects the
+    // snapshot's active document. Reuses createDiagramCanvas/addDiagramTab so
+    // restored documents behave exactly like opened ones. An empty snapshot
+    // leaves only the Prompt Generator tab.
+    void restoreWorkspaceState(const WorkspaceSnapshot& snapshot);
 
     // Constructs a DiagramComponent of the given ComponentType with a sensible
     // default name and a fresh UUID id. Returns nullptr for an unknown type.

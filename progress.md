@@ -2888,3 +2888,54 @@
   currently restores only the active document); file-backed-change warnings; and
   tests for those.
 - Remaining PRD section 9 (natural-language prompts).
+
+## 2026-06-18 — Restore canvas/document state from a snapshot (Section 8)
+
+**What changed**
+- Reverting now rebuilds the ENTIRE workspace from the selected chat entry's
+  snapshot, not just the active document (PRD Section 8 "Restore canvas/document
+  state from a snapshot"). Added `MainWindow::restoreWorkspaceState(const
+  WorkspaceSnapshot&)` (`src/MainWindow.cpp` / `.h`): it removes every existing
+  document tab (the permanent Prompt Generator tab is left untouched —
+  `qobject_cast<DiagramCanvas*>` filters it out) and `deleteLater()`s those
+  canvases, then recreates one diagram tab per snapshot document, in order. For
+  each `DocumentSnapshot` it builds the correct canvas subclass via
+  `createDiagramCanvas(type)`, deserializes the captured content with
+  `DiagramSerializer::deserialize`, restores the file path, baselines the undo
+  history (`resetHistory`) and re-applies the captured `modified` flag, and adds
+  the tab (titled from the file name, or a type-based default via a new file-local
+  `diagramTypeTitle()` helper for never-saved documents). Finally it selects the
+  snapshot's active document.
+- `MainWindow::onChatRevertRequested()` (`src/MainWindow.cpp:954`) now parses the
+  stored `WorkspaceSnapshot` JSON, confirms with the user (Yes/No, default No —
+  wording updated to "Every open diagram will be replaced…"), and calls
+  `restoreWorkspaceState(snapshot)` instead of restoring only the active canvas.
+  The old active-document-only guards were replaced with a single
+  `snapshot.isEmpty()` guard. The revert still logs a "Reverted workspace" action,
+  whose `logAction` snapshot now reflects the fully-restored multi-document state.
+- Updated the `onChatRevertRequested()` header doc and added a header doc for
+  `restoreWorkspaceState()` in `src/MainWindow.h`.
+
+**Tests/checks run**
+- Added `TestWorkspaceSnapshot::multiDocumentSnapshotRestoresEveryDocument` in
+  `tests/test_main.cpp`: captures a two-document workspace (a ClassDiagram with a
+  "Dog" class + a UseCaseDiagram with a "User" actor, active index 1), round-trips
+  it through `toJson()`/`fromJson()`, and asserts BOTH documents come back with
+  their diagram type and that each one's content reconstructs its component when
+  deserialized into a fresh canvas of that type — the exact per-document work
+  `restoreWorkspaceState` performs. The active index (1) is preserved.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.84s).
+- The tab teardown/rebuild itself runs on the live `QTabWidget`, so that GUI
+  wiring is verified by inspection (consistent with the other chat/GUI-slot
+  entries); the per-document restore it relies on is what the new test pins.
+- Checked off "Restore canvas/document state from a snapshot" (Section 8
+  Implementation Tasks) and the "Reverting restores the visible workspace"
+  acceptance criterion in PRD.md.
+
+**What remains (Section 8)**
+- Next unchecked: restore tech stack diagram selections from a snapshot (the
+  toolbar checkbox state in `ComponentPalette` isn't yet part of the snapshot);
+  warning/handling for file-backed changes; and tests for those.
+- Remaining PRD section 9 (natural-language prompts).

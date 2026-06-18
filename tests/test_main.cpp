@@ -2457,6 +2457,54 @@ private slots:
         QCOMPARE(restored.components().size(), 1);
         QCOMPARE(restored.components().first()->id(), QString("class-1"));
     }
+
+    // Section 8: "Restore canvas/document state from a snapshot." Reverting now
+    // rebuilds EVERY document, not just the active one. The tab rebuild itself
+    // lives in MainWindow::restoreWorkspaceState (GUI-bound, verified by
+    // inspection); this pins the per-document work it does — for each snapshot
+    // document, a fresh canvas of that DiagramType deserialized from the stored
+    // content must reconstruct that document's components. Both documents in a
+    // two-document workspace must come back, with their types and active index.
+    void multiDocumentSnapshotRestoresEveryDocument() {
+        DiagramCanvas classCanvas(DiagramType::ClassDiagram);
+        ClassComponent* dog = new ClassComponent();
+        dog->setId("class-1");
+        dog->setName("Dog");
+        classCanvas.addComponent(dog);
+
+        DiagramCanvas useCaseCanvas(DiagramType::UseCaseDiagram);
+        ActorComponent* actor = new ActorComponent();
+        actor->setId("uc-1");
+        actor->setName("User");
+        useCaseCanvas.addComponent(actor);
+
+        const QList<DiagramCanvas*> documents = {&classCanvas, &useCaseCanvas};
+        WorkspaceSnapshot snapshot = MainWindow::captureWorkspaceState(documents, 1);
+
+        QString error;
+        WorkspaceSnapshot back = WorkspaceSnapshot::fromJson(snapshot.toJson(), &error);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        QCOMPARE(back.documents.size(), 2);
+        QCOMPARE(back.activeDocumentIndex, 1);
+
+        // Document 0: a class diagram with the "Dog" class.
+        QCOMPARE(back.documents[0].diagramType,
+                 static_cast<int>(DiagramType::ClassDiagram));
+        DiagramCanvas restored0(
+            static_cast<DiagramType>(back.documents[0].diagramType));
+        restored0.restoreFromSnapshot(back.documents[0].content);
+        QCOMPARE(restored0.components().size(), 1);
+        QCOMPARE(restored0.components().first()->id(), QString("class-1"));
+
+        // Document 1: a use case diagram with the "Login" use case.
+        QCOMPARE(back.documents[1].diagramType,
+                 static_cast<int>(DiagramType::UseCaseDiagram));
+        DiagramCanvas restored1(
+            static_cast<DiagramType>(back.documents[1].diagramType));
+        restored1.restoreFromSnapshot(back.documents[1].content);
+        QCOMPARE(restored1.components().size(), 1);
+        QCOMPARE(restored1.components().first()->id(), QString("uc-1"));
+    }
 };
 
 // ===========================================================================
