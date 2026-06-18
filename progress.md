@@ -6308,3 +6308,41 @@ PATH) — build succeeded, ctest `uml_tests` passed (1/1, 100%, 3.19s).
 **What remains (PRD Phase 7):** only "Revert workspace to state after selected
 message" tracking box still unchecked — its detailed Section 8 feature section is
 already complete; that is the final catch-up tick to verify next.
+
+---
+
+## 2026-06-18 — Verify and check off "Revert workspace to state after selected message" (PRD Phase 7)
+
+**What changed:** Verified the revert-from-selected-message behavior is fully
+implemented and wired; checked off the final lagging tracking box in PRD.md
+Section 10, Phase 7 ("Revert workspace to state after selected message"). No
+source changes — the detailed Section 8 feature section ("Add revert UI behavior
+from selected chat message", "Restore canvas/document state from a snapshot",
+etc.) is already complete and checked; this implementation-order box just lagged.
+
+**Verification:**
+- Wiring: `MainWindow` ctor (src/MainWindow.cpp:400) connects
+  `ChatPanel::revertRequested` → `MainWindow::onChatRevertRequested`.
+- Revert handler: `onChatRevertRequested(int)` (src/MainWindow.cpp:1051) pulls the
+  selected entry's snapshot via `ChatPanel::snapshotAt(index)`, parses it with
+  `WorkspaceSnapshot::fromJson`, confirms via a `QMessageBox` that warns that only
+  the in-memory diagrams are restored (on-disk AI file changes are NOT rolled back
+  — PRD Section 8 file-backed-change warning), calls `restoreWorkspaceState`, then
+  logs a new "Reverted workspace" action (PRD Section 6/8: reverting logs a new
+  chat action).
+- Restore: `restoreWorkspaceState(const WorkspaceSnapshot&)` (src/MainWindow.cpp:877)
+  removes existing document tabs, recreates one tab per snapshot document
+  (deserialize + filePath + modified flag), selects the active doc, and re-syncs
+  the technology toolbar for tech stack diagrams (PRD Section 8 tech-selection
+  restore).
+- Tests: `TestChatPanel::requestRevertEmitsForValidIndexOnly` /
+  `revertSelected...` (tests/test_main.cpp:4514+) cover the signal path;
+  `TestWorkspaceSnapshot` (tests/test_main.cpp ~2640-2880) covers the data path
+  behind restore — canvas/document restore, tech toolbar re-sync, and that revert
+  does not corrupt saved files.
+
+**Tests/checks run:** `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0 added to
+PATH) — build succeeded, ctest `uml_tests` passed (1/1, 100%, 3.61s).
+
+**What remains:** Nothing — this was the last unchecked box. All PRD tasks and
+acceptance criteria are now complete.

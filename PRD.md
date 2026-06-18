@@ -947,7 +947,7 @@ Claude should work through these in small commits.
 * [x] Add workspace snapshots.
 * [x] Snapshot after chat messages/actions.
 * [x] Allow selecting a chat message.
-* [ ] Revert workspace to state after selected message.
+* [x] Revert workspace to state after selected message.
 
 ## Phase 8: Natural Language UML Prompts
 
