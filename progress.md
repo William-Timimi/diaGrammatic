@@ -4727,3 +4727,32 @@
   and replace_file/create_file apply, failure reporting, snapshots), Section 8
   (snapshot creation triggers, revert logging/file-safety), and Section 9
   (per-element natural-language description acceptance criteria).
+
+## 2026-06-18 — Verify there is a provider-agnostic AI interface (Section 5)
+
+**What changed**
+- Backed Section 5's acceptance criterion "There is a provider-agnostic AI
+  interface." No production code changed: the abstraction already exists as the
+  pure-virtual `AiClient` (`src/ai/AiClient.h`) with provider-agnostic
+  `AiRequest`/`AiResponse` value types (`src/ai/AiTypes.h`); every concrete
+  backend (Claude/OpenAI/Ollama) subclasses it and callers hold it via
+  `AiClientPtr`.
+- This criterion is already covered by the existing `TestAiClient` suite in
+  `tests/test_main.cpp` — in particular `interfaceIsUsableThroughBasePointer()`,
+  which drives a stub through the abstract base pointer (never a concrete
+  provider type), plus `enabledClientReturnsSuccess()` and
+  `disabledClientFailsGracefully()`. Verified rather than adding a redundant test.
+- Checked off "There is a provider-agnostic AI interface" in PRD.md (Section 5
+  Acceptance Criteria).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs on PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (2.84s).
+
+**What remains (Section 5)**
+- Next unchecked acceptance criteria: Claude/OpenAI/Ollama implemented behind the
+  interface; `none` fails gracefully; API errors shown without crashing; full
+  tokens never displayed in error messages; AI interface testable independently
+  of the UI. The implementations and tests already exist — these are
+  verification/check-off tasks.
