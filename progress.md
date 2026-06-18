@@ -5412,3 +5412,11 @@
 **Tests/checks run:** `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0 with both kit `bin` dirs on PATH) — full build succeeded; ctest suite `uml_tests` passed (100%, 0 failures, 2.93s).
 
 **What remains:** Section 7 is now fully checked off. Section 8 still has unchecked acceptance criteria (snapshot-after-each-user-message/AI-response/user-action, select-and-revert-to-state, reverting logs a new chat action, reverting does not corrupt saved files) and Section 9 has unchecked natural-language description criteria — though most appear largely implemented and should be verified/checked off one at a time.
+
+## 2026-06-18 — Verify a snapshot is created after each user chat message (PRD Section 8)
+
+**What changed:** Checked off the Section 8 acceptance criterion "A snapshot is created after each user chat message." No code change was required — the behavior is already implemented. `MainWindow::onChatMessageSubmitted` (src/MainWindow.cpp:956) echoes the user's message into the chat timeline with a freshly captured workspace snapshot: `m_chatPanel->addChatMessage(ChatMessage::user(text), captureWorkspaceSnapshot())`. The pure capture logic (`MainWindow::captureWorkspaceState`) is covered by `TestWorkspaceSnapshot::captureFromLiveDocumentsMirrorsCanvases`, and `TestChatPanel::snapshotsAreStoredPerEntryAndClearWithMessages` (tests/test_main.cpp:4440) confirms a chat message stores and retrieves a per-entry snapshot.
+
+**Tests/checks run:** `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0 with both kit `bin` dirs on PATH) — full build succeeded; ctest suite `uml_tests` passed (100%, 0 failures, 3.20s).
+
+**What remains (Section 8):** Unchecked acceptance criteria: snapshot created after each AI response is applied; snapshot after logged user actions where appropriate; user can select a chat message and revert to the state immediately after it; reverting logs a new chat action; reverting does not corrupt saved files. Section 9 also has remaining natural-language description criteria. Most appear largely implemented and should be verified/checked off one at a time.

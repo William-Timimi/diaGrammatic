@@ -755,7 +755,7 @@ A workspace snapshot should include enough information to restore:
 
 ## Acceptance Criteria
 
-* [ ] A snapshot is created after each user chat message.
+* [x] A snapshot is created after each user chat message.
 * [ ] A snapshot is created after each AI response is applied.
 * [ ] A snapshot is created after logged user actions where appropriate.
 * [ ] The user can select a chat message and revert to the state immediately after that message.
