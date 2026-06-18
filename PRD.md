@@ -82,7 +82,7 @@ The user should only see a save dialog when:
 * [ ] New deployment diagrams suggest `deployment_diagram.uml` by default.
 * [x] New tech stack diagrams suggest `tech_stack_diagram.uml` by default.
 * [x] If the suggested filename already exists, the next available numbered filename is suggested.
-* [ ] Numbering starts at `1`.
+* [x] Numbering starts at `1`.
 * [ ] Existing saved documents save without opening a dialog.
 * [ ] "Save As" always opens a dialog.
 * [ ] Saving handles inaccessible or deleted file paths gracefully.
