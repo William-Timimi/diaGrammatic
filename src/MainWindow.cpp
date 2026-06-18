@@ -904,9 +904,9 @@ void MainWindow::onChatMessageSubmitted(const QString& text) {
         return;
     }
 
-    // Display ONLY the user-facing `message` field in chat (PRD Section 7) — never
-    // the raw JSON or operation/patch content. Fall back to the `summary` (and then
-    // a neutral placeholder) if the model produced no `message` text so the user
+    // Compute the user-facing text to display in chat (PRD Section 7) — never the
+    // raw JSON or operation/patch content. Fall back to the `summary` (and then a
+    // neutral placeholder) if the model produced no `message` text so the user
     // always sees a reply rather than a blank entry.
     QString display = structured.message.trimmed();
     if (display.isEmpty())
@@ -914,31 +914,39 @@ void MainWindow::onChatMessageSubmitted(const QString& text) {
     if (display.isEmpty())
         display = QStringLiteral("(The AI returned no message.)");
 
+    // Apply any file/workspace operations the model proposed BEFORE snapshotting
+    // the AI reply (PRD Section 8: "A snapshot is created after each AI response is
+    // applied"). Applying first means the snapshot stored with the AI message — and
+    // with every operation entry logged below it — reflects the workspace state
+    // AFTER the response was applied, so reverting to any of those entries returns
+    // to the post-apply state rather than the pre-apply one. The operations are
+    // rooted at the designs folder (the app's workspace root) and path-safety is
+    // enforced per-operation by AiOperationApplier.
+    AiOperationApplier::ApplyReport report;
+    if (structured.hasOperations())
+        report = AiOperationApplier::apply(structured, designsDirectory());
+
+    // Display ONLY the user-facing `message` field, carrying the post-apply
+    // workspace snapshot.
     m_chatPanel->addChatMessage(ChatMessage::ai(display),
         captureWorkspaceSnapshot());
 
-    // Apply any file/workspace operations the model proposed and LOG each one in
-    // the chat timeline (PRD Section 7: "Log applied operations in chat"). The
-    // operations are rooted at the designs folder (the app's workspace root) and
-    // path-safety is enforced per-operation by AiOperationApplier. Each
-    // successfully-applied operation becomes an "Applied AI diff" action entry;
-    // each failure is surfaced as a system message so failures are reported
-    // clearly rather than silently dropped.
-    if (structured.hasOperations()) {
-        const AiOperationApplier::ApplyReport report =
-            AiOperationApplier::apply(structured, designsDirectory());
-        for (const AiOperationApplier::OperationOutcome& outcome : report.outcomes) {
-            const QString target = outcome.path.isEmpty()
-                ? outcome.type
-                : outcome.type + QStringLiteral(" ") + outcome.path;
-            if (outcome.applied) {
-                logAction(ActionLogMessage::appliedAiDiff(target));
-            } else {
-                m_chatPanel->addChatMessage(ChatMessage::system(
-                    QStringLiteral("Operation failed (") + target +
-                    QStringLiteral("): ") + outcome.message),
-                    captureWorkspaceSnapshot());
-            }
+    // LOG each operation in the chat timeline below the AI message (PRD Section 7:
+    // "Log applied operations in chat"). Each successfully-applied operation becomes
+    // an "Applied AI diff" action entry (which captures its own post-apply snapshot
+    // via logAction); each failure is surfaced as a system message so failures are
+    // reported clearly rather than silently dropped.
+    for (const AiOperationApplier::OperationOutcome& outcome : report.outcomes) {
+        const QString target = outcome.path.isEmpty()
+            ? outcome.type
+            : outcome.type + QStringLiteral(" ") + outcome.path;
+        if (outcome.applied) {
+            logAction(ActionLogMessage::appliedAiDiff(target));
+        } else {
+            m_chatPanel->addChatMessage(ChatMessage::system(
+                QStringLiteral("Operation failed (") + target +
+                QStringLiteral("): ") + outcome.message),
+                captureWorkspaceSnapshot());
         }
     }
 }

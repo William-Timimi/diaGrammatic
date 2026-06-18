@@ -181,10 +181,14 @@ private slots:
     // `message` field is appended as an "AI" entry (never the raw JSON or operation
     // content); if `message` is empty it falls back to `summary`, then to a neutral
     // placeholder so the user always sees a reply. Any `operations` in the reply
-    // are then applied to the designs-folder workspace (AiOperationApplier, which
-    // enforces per-operation path safety): each applied operation is logged as an
-    // "Applied AI diff" action entry, and each failed operation is surfaced as a
-    // "System" entry describing the failure.
+    // are applied to the designs-folder workspace (AiOperationApplier, which
+    // enforces per-operation path safety) BEFORE the AI message is snapshotted, so
+    // the workspace snapshot stored with the AI reply — and with every operation
+    // entry below it — reflects the post-apply state (PRD Section 8: "A snapshot is
+    // created after each AI response is applied"). Each applied operation is then
+    // logged as an "Applied AI diff" action entry (capturing its own post-apply
+    // snapshot via logAction), and each failed operation is surfaced as a "System"
+    // entry describing the failure.
     void onChatMessageSubmitted(const QString& text);
 
     // Receiver for the ChatPanel's revertRequested signal. Reverts the workspace

@@ -2772,3 +2772,46 @@
   tech-stack restore from a snapshot; file-backed-change warnings; and further
   tests.
 - Remaining PRD section 9 (natural-language prompts).
+
+## 2026-06-18 — Snapshot creation after AI operations (Section 8)
+
+**What changed**
+- Reordered `MainWindow::onChatMessageSubmitted()` (`src/MainWindow.cpp`) so the
+  AI reply's proposed `operations` are APPLIED (via `AiOperationApplier::apply`,
+  rooted at the designs folder) BEFORE the AI message is snapshotted, instead of
+  after. Previously the AI message was added at line ~917 with a snapshot captured
+  *before* the operations were applied (line ~927+), so the snapshot stored with
+  the applied AI response reflected the *pre-apply* workspace state. Now the apply
+  pass runs first, then the AI message is added carrying a *post-apply*
+  `captureWorkspaceSnapshot()`, and the per-operation "Applied AI diff" / failure
+  entries (logged below the message) also carry post-apply snapshots. This
+  satisfies Section 8's "Add snapshot creation after AI operations" /
+  "A snapshot is created after each AI response is applied": reverting to the AI
+  reply or any of its operation entries now returns to the state after the response
+  was applied, not before.
+- The user-visible chat timeline ordering is unchanged — the AI message still
+  appears above its operation log entries; only the apply step moved earlier and
+  the AI message's stored snapshot is now post-apply.
+- Updated the `onChatMessageSubmitted()` header doc in `src/MainWindow.h` to
+  describe the apply-before-snapshot ordering and its Section 8 rationale.
+- Checked off "Add snapshot creation after AI operations" in PRD.md (Section 8
+  Implementation Tasks).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.20s).
+- The change lives in a slot driving a live `AiClient` + `ChatPanel`, so the
+  reordered apply-then-snapshot wiring is verified by inspection (consistent with
+  the other chat/GUI-slot entries). The underlying apply pass and the
+  parse→validate→apply contract remain pinned by the existing
+  `TestAiOperationApplier` and `TestStructuredAiPipeline` fixtures; full
+  `WorkspaceSnapshot` capture is pinned by `TestWorkspaceSnapshot`.
+
+**What remains (Section 8)**
+- Next unchecked: snapshot creation after important user actions (note: `logAction`
+  already captures a snapshot per action, so this is largely confirmation +
+  tests); the revert-from-selected-message UI polish; full multi-document /
+  tech-stack restore from a snapshot; file-backed-change warnings; and further
+  tests.
+- Remaining PRD section 9 (natural-language prompts).
