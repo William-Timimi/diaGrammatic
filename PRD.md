@@ -85,7 +85,7 @@ The user should only see a save dialog when:
 * [x] Numbering starts at `1`.
 * [x] Existing saved documents save without opening a dialog.
 * [x] "Save As" always opens a dialog.
-* [ ] Saving handles inaccessible or deleted file paths gracefully.
+* [x] Saving handles inaccessible or deleted file paths gracefully.
 
 ## Implementation Tasks
 

@@ -1,5 +1,45 @@
 # Progress Log
 
+## 2026-06-18 — Verify graceful inaccessible/deleted-path save criterion (Section 1)
+
+**What changed**
+- No code change. This task ticks the next *implementable* unchecked Section 1
+  acceptance criterion, "Saving handles inaccessible or deleted file paths
+  gracefully." (The criterion above it, the deployment diagram default, stays
+  skipped — there is still no `DiagramType::DeploymentDiagram` enumerator and the
+  PRD has no implementation tasks for adding a whole new diagram type, so it is
+  out of scope for a small verification task.) The behavior is already in place at
+  two levels:
+  - `MainWindow::saveDiagram()` (`src/MainWindow.cpp:669-696`) saves directly to
+    `canvas->filePath()` only when that path's parent folder still exists; when the
+    folder was deleted/moved (`QFileInfo(filePath).absoluteDir().exists()` is false)
+    it delegates to `saveAsDiagram()` instead of dead-ending, so the user can pick a
+    new location.
+  - `DiagramSerializer::save()` returns `false` (no crash) for a path under a
+    nonexistent parent folder; `saveDiagram()`/`saveAsDiagram()` then show a
+    non-fatal "Failed to save diagram." warning rather than crashing.
+  This is pinned by `TestSerializer::savingToExistingPathOverwritesAndClearsModified`
+  (`tests/test_main.cpp:573-579`): saving to `no_such_folder/deeper/class_diagram.uml`
+  returns `false` and leaves the modified flag set, which is exactly the signal that
+  lets the MainWindow flow fall back to Save As.
+- Checked off "Saving handles inaccessible or deleted file paths gracefully" in
+  PRD.md (Section 1 Acceptance Criteria).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.10s).
+- The MainWindow Save/Save As dialog branching is a `QFileDialog` GUI interaction,
+  so verified by inspection (missing folder -> Save As; usable path -> direct save);
+  the serializer-level graceful failure is covered by the automated test above.
+
+**What remains**
+- The deployment-diagram default filename criterion (Section 1) stays unchecked
+  until a `DiagramType::DeploymentDiagram` enumerator is added — it is the only
+  remaining unchecked Section 1 criterion and has no PRD implementation tasks.
+- Remaining acceptance-criteria boxes across Sections 3–9 and the Section 10 Phase
+  ordering checkboxes.
+
 ## 2026-06-18 — Verify "Save As" always opens a dialog criterion (Section 1)
 
 **What changed**
