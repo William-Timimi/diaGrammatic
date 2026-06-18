@@ -4862,3 +4862,33 @@
   testable independently of the UI. The implementations and tests already exist —
   these are verification/check-off tasks. Sections 6–9 also have remaining
   unchecked items.
+
+## 2026-06-18 — Verify `none` provider fails gracefully (Section 5)
+
+**What changed**
+- Backed Section 5's acceptance criterion "If AI provider is `none`, attempts to
+  send messages fail gracefully." No production code changed: the factory
+  (`src/ai/AiClientFactory.cpp`) already maps "none" (and any unknown/invalid
+  provider string) to an internal `NoneAiClient` that never contacts a backend —
+  `isEnabled()` is false and `sendMessage()` returns a graceful, token-free
+  `AiResponse::failure("No AI provider is enabled. Select a provider in
+  Settings.")`. The factory always returns a non-null client, so callers need no
+  null check.
+- This criterion is already covered by existing tests in `tests/test_main.cpp`:
+  `TestAiClientFactory::noneProviderBuildsDisabledClientThatFailsGracefully()`
+  (default "none" → disabled client; `sendMessage()` returns `!ok()`, has an
+  error, empty rawText) and `unknownProviderFallsBackToDisabledNoneClient()`,
+  plus `TestAiClient::disabledClientFailsGracefully()`. Verified rather than
+  adding a redundant test.
+- Checked off the criterion in PRD.md (Section 5 Acceptance Criteria).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs on PATH): build succeeded, `1/1 Test #1: uml_tests ... Passed`,
+  100% passed (3.21s).
+
+**What remains (Section 5)**
+- Next unchecked acceptance criteria: API errors shown without crashing; full
+  tokens never displayed in error messages; AI interface testable independently
+  of the UI. Implementations and tests already exist — these are
+  verification/check-off tasks. Sections 6–9 also have remaining unchecked items.
