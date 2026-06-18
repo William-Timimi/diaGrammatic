@@ -6184,3 +6184,32 @@ PATH) — build succeeded, ctest `uml_tests` passed (1/1, 100%, 3.70s).
 **What remains (PRD Phase 6):** "Log AI changes" tracking box still unchecked,
 plus Phase 7 snapshot/revert tracking boxes — their detailed feature sections
 are already complete; these are catch-up ticks to verify next.
+
+---
+
+## 2026-06-18 — Verify and check off "Log AI changes" (PRD Phase 6)
+
+**What changed:** Verified that applied AI changes are logged in the chat
+timeline; checked off the final lagging tracking box in PRD.md Section 10,
+Phase 6 ("Log AI changes"). No source changes — the detailed Section 7 task
+"Log applied operations in chat" / criterion "Applied operations are logged in
+chat" are already complete; the implementation-order box just lagged.
+
+**Verification:**
+- Wiring: `MainWindow::onChatMessageSubmitted` (src/MainWindow.cpp:1036-1048)
+  iterates the `AiOperationApplier::ApplyReport` outcomes after applying; each
+  successfully-applied operation is logged as an "Applied AI diff" action via
+  `logAction(ActionLogMessage::appliedAiDiff(target))` (target = "<type> <path>"),
+  and each failure is surfaced as a system chat message so failures are reported
+  clearly rather than silently dropped.
+- Model: `ActionLogMessage::appliedAiDiff()` (src/widgets/ActionLogMessage.h:101)
+  produces an `AppliedAiDiff` entry whose `typeLabel()` is "Applied AI diff".
+- Tests: `TestActionLogMessage` (tests/test_main.cpp:4873) asserts
+  `ActionLogMessage::appliedAiDiff().typeLabel()` == "Applied AI diff".
+
+**Tests/checks run:** `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0 added to
+PATH) — build succeeded, ctest `uml_tests` passed (1/1, 100%, 3.44s).
+
+**What remains:** PRD Phase 6 is now fully checked off. Phase 7 snapshot/revert
+tracking boxes in Section 10 still unchecked — their detailed Section 8 feature
+section is already complete; those are catch-up ticks to verify next.

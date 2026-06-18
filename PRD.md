@@ -940,7 +940,7 @@ Claude should work through these in small commits.
 * [x] Parse structured JSON responses.
 * [x] Apply safe file/workspace operations.
 * [x] Display user-facing messages correctly.
-* [ ] Log AI changes.
+* [x] Log AI changes.
 
 ## Phase 7: Snapshots and Revert
 
