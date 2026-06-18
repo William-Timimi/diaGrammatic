@@ -903,7 +903,7 @@ Claude should work through these in small commits.
 ## Phase 2: Settings
 
 * [x] Add OS-specific settings path.
-* [ ] Add settings schema.
+* [x] Add settings schema.
 * [ ] Load settings on startup.
 * [ ] Save settings on change.
 * [ ] Add AI settings section.

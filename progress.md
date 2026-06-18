@@ -5734,3 +5734,36 @@ load on startup, save on change, AI settings section) are likewise complete unde
 Section 4 but still unticked in the summary; plus the remaining summary checkboxes
 in Phases 3, 5, 6, and 7. These are bookkeeping-only — the underlying feature
 sections are already checked.
+
+---
+
+## Phase 2 (Suggested Implementation Order): Add settings schema — verified & checked off
+
+**What changed:** Ticked the "Add settings schema" checkbox in PRD.md Section 10,
+Phase 2. No code change needed — the settings schema was already implemented and
+tested under Section 4 (all of whose tasks/criteria are complete); only the
+implementation-order summary was out of date.
+
+**Verification:**
+- `src/Settings.h` / `src/Settings.cpp`: the in-memory model and JSON schema are
+  fully defined — `AiSettings` (enabledProvider + claude/openai tokens + ollama
+  baseUrl/model) and `PromptSettings` (mode), with the `AiProvider`/`PromptMode`
+  string constants doubling as the on-disk values. `Settings::toJson()` emits the
+  nested `{ "ai": {...}, "prompt": {...} }` document documented in the header, and
+  `Settings::fromJson()` parses it leniently (missing/unknown fields fall back to
+  defaults; invalid provider -> "none"; non-object root flagged via `error`).
+- `tests/test_main.cpp::TestSettings`: `schemaIncludesAiSection` asserts the
+  serialized JSON contains an `ai` object with `enabledProvider` defaulting to
+  "none"; `defaultsRoundTripThroughJson` / `populatedRoundTripThroughJson` confirm
+  a full toJson()->fromJson() round trip; the lenient-parsing cases
+  (`missingSectionsFallBackToDefaults`, `invalidProviderFallsBackToNone`,
+  `unparseableJson...`, `nonObjectRoot...`) pin the schema's defaulting rules.
+
+**Tests run:** `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0 on PATH) — full build
+succeeded, ctest `uml_tests` passed (100%, 0 failed, 3.36s).
+
+**What remains:** Other Phase 2 implementation-order checkboxes (load on startup,
+save on change, AI settings section) are likewise complete under Section 4 but
+still unticked in the summary; plus the remaining summary checkboxes in Phases 3,
+5, 6, and 7. These are bookkeeping-only — the underlying feature sections are
+already checked.
