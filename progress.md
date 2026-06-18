@@ -1,5 +1,44 @@
 # Progress Log
 
+## 2026-06-18 — Verify OpenAI/ChatGPT is implemented behind the interface (Section 5)
+
+**What changed**
+- No code change. This ticks the next unchecked Section 5 acceptance criterion,
+  "OpenAI/ChatGPT is implemented behind the interface." (All Section 5
+  *implementation tasks* for OpenAI are already checked; the unchecked boxes are
+  acceptance criteria.) The behavior is already in place:
+  - `OpenAiClient` (`src/ai/OpenAiClient.h/.cpp`) publicly subclasses the
+    provider-agnostic `AiClient` interface (`src/ai/AiClient.h`) and overrides all
+    three pure virtuals — `sendMessage()`, `providerId()` (returns
+    `AiProvider::OpenAi` = "openai"), and `isEnabled()`.
+  - It talks to the OpenAI Chat Completions API (`POST .../v1/chat/completions`)
+    over Qt Network, folding systemPrompt + workspace/document context into a
+    leading `{role:"system"}` message, and never throws — failures return
+    `AiResponse::failure(...)` with the API token scrubbed via `maskToken()`.
+  - The settings-driven `AiClientFactory` builds an `OpenAiClient` (returned as an
+    `AiClient`) when the enabled provider is `openai`, so the rest of the app only
+    ever holds the interface, never the concrete type.
+- Checked off "OpenAI/ChatGPT is implemented behind the interface" in PRD.md
+  (Section 5 Acceptance Criteria).
+
+**Tests/checks run**
+- Covered by `TestOpenAiClient` in `tests/test_main.cpp` (`:3963`): provider id /
+  isEnabled, empty-token graceful failure, request-body shape (system + context
+  folding, model/max_tokens), and `parseHttpResponse` success/API-error/transport
+  cases. The factory wiring is pinned by `openAiProviderBuildsEnabledOpenAiClient`
+  (`:4200`) which asserts the factory returns a client whose `providerId()` is
+  "openai".
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1):
+  build succeeded, `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.68s).
+
+**What remains**
+- Section 5 acceptance criteria still unchecked: Ollama implemented behind the
+  interface, `none`-provider graceful failure, API errors surfaced without
+  crashing, tokens never in error messages, and interface testable independently
+  of the UI.
+- Remaining acceptance-criteria boxes across Sections 4–9 and the Section 10 Phase
+  ordering checkboxes.
+
 ## 2026-06-18 — Verify app loads settings on startup (Section 4)
 
 **What changed**
