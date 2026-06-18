@@ -1,5 +1,42 @@
 # Progress Log
 
+## 2026-06-18 — Verify app loads settings on startup (Section 4)
+
+**What changed**
+- No code change. This ticks the next unchecked Section 4 acceptance criterion,
+  "The app loads settings on startup." (All Section 4 *implementation tasks* are
+  already checked; the unchecked boxes are acceptance criteria.) The behavior is
+  already in place: the `MainWindow` constructor calls
+  `Settings::loadOrCreateDefaults()` at startup (`src/MainWindow.cpp:126`), which
+  resolves the OS-specific `settings.json` (`Settings::filePath()`), reads any
+  existing file back via `Settings::load()` (`src/Settings.cpp:123-155`), and only
+  falls back to / writes defaults when the file is absent or corrupt. So when a
+  settings file already exists, its persisted values are read into the running app
+  at launch. (`MainWindow` re-reads via `loadOrCreateDefaults()` again after the
+  Settings dialog closes, `src/MainWindow.cpp:822,828,960`.)
+- Checked off "The app loads settings on startup" in PRD.md (Section 4 Acceptance
+  Criteria).
+
+**Tests/checks run**
+- The load path is pinned by tests in `TestSettings` (`tests/test_main.cpp`):
+  the save/load round trip (`:2231-2247`) asserts written settings load back
+  identically, `saveOverwritesExistingFile` (`:2249-2266`) confirms a reload reads
+  the latest values, and `loadOrCreateDefaultsWritesDefaultsWhenMissing`
+  (`:2285-2303`) confirms a missing file yields defaults that reload identically.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (4.11s).
+- The startup load itself is wired in the `MainWindow` constructor, so verified by
+  inspection; the underlying load semantics are covered by the automated tests
+  above.
+
+**What remains**
+- Section 4 acceptance criteria still unchecked: saves on change, missing/invalid
+  file handling, AI schema section, provider selection, per-provider token/URL
+  save, and tokens-not-logged.
+- Remaining acceptance-criteria boxes across Sections 4–9 and the Section 10 Phase
+  ordering checkboxes.
+
 ## 2026-06-18 — Verify app creates settings file in OS-specific location (Section 4)
 
 **What changed**
