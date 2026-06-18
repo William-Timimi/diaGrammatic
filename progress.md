@@ -1,5 +1,45 @@
 # Progress Log
 
+## 2026-06-18 — Verify technology manifest maps categories/names/IDs/logo paths (Section 3)
+
+**What changed**
+- No code change. This ticks the last unchecked Section 3 acceptance criterion,
+  "A technology manifest maps categories, names, IDs, and logo paths." The behavior
+  is already in place: the canonical manifest at `assets/tech_manifest.json` is a
+  `{"technologies":[...]}` array where each entry carries `id`, `name`, `category`,
+  and `logo`. `TechManifest::fromJson/fromFile/loadShipped` parse it into
+  `TechEntry{id, name, category, logo}` records, exposing lookup by id
+  (`entryById`), grouping by category (`categories()` / `entriesInCategory()`),
+  and the full list (`entries()`) — so categories, names, IDs, and logo paths are
+  all mapped.
+- Checked off "A technology manifest maps categories, names, IDs, and logo paths"
+  in PRD.md (Section 3 Acceptance Criteria) — Section 3 acceptance criteria are now
+  all complete.
+
+**Tests/checks run**
+- The criterion is pinned by two tests in `tests/test_main.cpp`:
+  `TestTechManifest::parsesEntriesCategoriesAndLookup` (`:1890`) asserts a parsed
+  manifest exposes id/name/category and the `logo` path per entry plus
+  category-grouped/by-id lookup, and `TestTechManifest::shippedManifestFileParses`
+  (`:1955`) parses the shipped `assets/tech_manifest.json` and asserts every entry
+  has a non-empty id/name/category with unique ids and that representative
+  technologies (react, python, aws_lambda) resolve.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.71s).
+- Confirmed both manifest tests are genuinely exercised (not `QSKIP`ped) by running
+  `uml_tests.exe` from `build_app/`:
+  `PASS : TestTechManifest::parsesEntriesCategoriesAndLookup()` and
+  `PASS : TestTechManifest::shippedManifestFileParses()`, with `0 skipped` for the
+  `TestTechManifest` fixture.
+
+**What remains**
+- All Section 3 acceptance criteria and implementation tasks are now complete.
+- Remaining acceptance-criteria boxes across Sections 4–9 (settings file lifecycle,
+  AI interface, chat window, structured responses, snapshots/revert, and the
+  per-construct natural-language criteria) and the Section 10 Phase ordering
+  checkboxes.
+
 ## 2026-06-18 — Verify logo assets are stored locally (Section 3)
 
 **What changed**
