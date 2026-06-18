@@ -1,5 +1,35 @@
 # Progress Log
 
+## 2026-06-18 — Verify method arguments are described in natural language (Section 9)
+
+**What changed**
+- No code change. This ticks the next unchecked Section 9 acceptance criterion,
+  "Method arguments are described in natural language." The behavior is already
+  implemented and tested:
+  - `PromptGenerator::parametersToNaturalLanguage()`
+    (`src/prompt/PromptGenerator.cpp:384-445`) parses the raw
+    `name: type, name: type` parameter text and renders sentences such as
+    "The bark method takes a SoundSpace argument named soundSpace.", choosing
+    "a"/"an" by the type's first letter, handling untyped arguments
+    ("an argument named soundSpace"), joining 2 args with "and" and 3+ with an
+    Oxford comma, reporting "takes no arguments." when empty, and returning empty
+    for a nameless method.
+  - `naturalLanguage()` (`src/prompt/PromptGenerator.cpp:225-226`) composes this
+    into the whole-document description for each class method.
+
+**Tests/checks run**
+- `mingw32-make test` (Qt MinGW on PATH) — builds and runs the full ctest suite:
+  100% passed, 0 failed. Existing coverage already exercises this:
+  `parametersToNaturalLanguage*` cases (single typed, vowel "an", untyped, two,
+  three, none, nameless) at `tests/test_main.cpp:5025-5077`, plus the
+  whole-document assertion at `tests/test_main.cpp:5265`.
+
+**What remains**
+- Section 9 acceptance criteria still unchecked: inheritance relationships,
+  associations, tech stack natural-language summary, and deterministic prompt
+  testing. (Note: implementation tasks for these are already checked; remaining
+  work is verification + ticking the acceptance boxes.)
+
 ## 2026-06-18 — Verify methods are described in natural language (Section 9)
 
 **What changed**
