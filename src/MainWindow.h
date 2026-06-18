@@ -267,9 +267,12 @@ private:
     // Appends a logged user action to the chat timeline (PRD Section 6, "Logged
     // Actions"), so important workspace events — creating/saving documents,
     // adding elements, selecting/deselecting technologies — appear alongside chat
-    // messages in chronological order. A no-op (safe) when the chat panel does
-    // not exist yet. Pass the action via the ActionLogMessage factories, e.g.
-    // logAction(ActionLogMessage::savedDocument(name)).
+    // messages in chronological order. Side effect: also captures a workspace
+    // snapshot (captureWorkspaceSnapshot()) and stores it on the new timeline
+    // entry, so the action can be reverted to from the chat (PRD Section 8,
+    // "A snapshot is created after logged user actions"). A no-op (safe) when the
+    // chat panel does not exist yet. Pass the action via the ActionLogMessage
+    // factories, e.g. logAction(ActionLogMessage::savedDocument(name)).
     void logAction(const ActionLogMessage& action);
 
     // Capture the current workspace state as an opaque snapshot string, so the

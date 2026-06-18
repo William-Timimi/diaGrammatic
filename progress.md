@@ -5428,3 +5428,11 @@
 **Tests/checks run:** `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0 with both kit `bin` dirs on PATH) — full build succeeded; ctest suite `uml_tests` passed (100%, 0 failures, 3.55s).
 
 **What remains (Section 8):** Unchecked acceptance criteria: snapshot after logged user actions where appropriate; user can select a chat message and revert to the state immediately after it; reverting logs a new chat action; reverting does not corrupt saved files. Section 9 also has remaining natural-language description criteria. Most appear largely implemented and should be verified/checked off one at a time.
+
+## 2026-06-18 — Verify a snapshot is created after logged user actions (PRD Section 8)
+
+**What changed:** Checked off the Section 8 acceptance criterion "A snapshot is created after logged user actions where appropriate." The behavior is already implemented: `MainWindow::logAction` (src/MainWindow.cpp:942-948) appends every logged action to the chat timeline via `m_chatPanel->addActionLog(action, captureWorkspaceSnapshot())`, so each logged action (created/saved document, added element, selected/deselected technology, applied AI diff, reverted workspace) stores its own post-action workspace snapshot. The only code change was a header-doc fix in `MainWindow.h`: the `logAction` comment now documents the snapshot side effect (per the header-documentation rule), where previously it only mentioned the Section 6 timeline append. Coverage: `TestChatPanel::snapshotsAreStoredPerEntryAndClearWithMessages` (tests/test_main.cpp:4440) confirms `addActionLog(action, snapshot)` stores and retrieves a per-entry snapshot via `snapshotAt()`.
+
+**Tests/checks run:** `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0, both kit `bin` dirs added to PATH) — full build succeeded; ctest suite `uml_tests` passed (100%, 0 failures, 3.45s).
+
+**What remains (Section 8):** Unchecked acceptance criteria: user can select a chat message and revert to the state immediately after it; reverting logs a new chat action; reverting does not corrupt saved files. Section 9 also has remaining natural-language description criteria. Most appear largely implemented and should be verified/checked off one at a time.
