@@ -6243,3 +6243,37 @@ PATH) — build succeeded, ctest `uml_tests` passed (1/1, 100%, 3.82s).
 selecting a chat message", and "Revert workspace to state after selected message"
 tracking boxes still unchecked — their detailed Section 8 feature section is
 already complete; these are catch-up ticks to verify next.
+
+---
+
+## 2026-06-18 — Verify and check off "Snapshot after chat messages/actions" (PRD Phase 7)
+
+**What changed:** Verified that workspace snapshots are captured after each chat
+message and each logged action; checked off the lagging tracking box in PRD.md
+Section 10, Phase 7 ("Snapshot after chat messages/actions"). No source changes —
+the detailed Section 8 tasks ("Add snapshot creation after chat messages",
+"...after AI operations", "...after important user actions") are already complete;
+the implementation-order box just lagged.
+
+**Verification:**
+- Chat messages: `MainWindow::onChatMessageSubmitted` (src/MainWindow.cpp:956)
+  calls `m_chatPanel->addChatMessage(ChatMessage::user(text),
+  captureWorkspaceSnapshot())`, storing a snapshot of the post-message workspace.
+  AI replies and system messages likewise snapshot (lines 967, 985, 1000, 1029).
+- Actions: `MainWindow::logAction` (src/MainWindow.cpp:942-948) calls
+  `m_chatPanel->addActionLog(action, captureWorkspaceSnapshot())`, snapshotting
+  after every logged user action.
+- Snapshots are full `WorkspaceSnapshot` JSON (`captureWorkspaceSnapshot()` →
+  `captureWorkspaceState().toJson()`), retrievable later via
+  `ChatPanel::snapshotAt(index)` for revert.
+- Tests: `TestChatPanel` (tests/test_main.cpp:2608, 2666) asserts that an entry
+  added via `addChatMessage`/`addActionLog` with a snapshot string is retrievable
+  through `snapshotAt(index)` and round-trips through `WorkspaceSnapshot::fromJson`.
+
+**Tests/checks run:** `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0 added to
+PATH) — build succeeded, ctest `uml_tests` passed (1/1, 100%, 3.64s).
+
+**What remains (PRD Phase 7):** "Allow selecting a chat message" and "Revert
+workspace to state after selected message" tracking boxes still unchecked — their
+detailed Section 8 feature section is already complete; these are catch-up ticks
+to verify next.
