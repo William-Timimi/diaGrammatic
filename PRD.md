@@ -704,7 +704,7 @@ Rules:
 
 * [x] The app has a system prompt for structured AI responses.
 * [x] AI responses are requested as structured JSON.
-* [ ] The app validates AI JSON before applying changes.
+* [x] The app validates AI JSON before applying changes.
 * [ ] Invalid JSON is shown as an error without crashing.
 * [x] The chat displays the `message` field.
 * [x] The app does not display raw patch content as the main chat response unless requested.

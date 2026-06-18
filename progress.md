@@ -5344,3 +5344,11 @@
   shown as error without crashing; apply `replace_file`/`create_file`; failed
   operations reported clearly; snapshots created before/after AI changes. Sections
   8 and 9 also have remaining unchecked items.
+
+## 2026-06-18 — Verify AI JSON is validated before applying changes (PRD Section 7)
+
+**What changed:** Checked off the Section 7 acceptance criterion "The app validates AI JSON before applying changes." No code change was required — the behavior was already implemented. `MainWindow::onChatSendRequested` (src/MainWindow.cpp:995-1024) calls `StructuredAiResponseParser::parse()` first and only calls `AiOperationApplier::apply()` when parsing/validation succeeds; an invalid response is surfaced as a system chat message and no operations run. Validation (structure, supported operation types, required `path`/`content` fields) is exercised by the `TestStructuredAiResponseParser` fixture in tests/test_main.cpp.
+
+**Tests/checks run:** `mingw32-make test` — full build succeeded; ctest suite `uml_tests` passed (100%, 0 failures, 3.04s).
+
+**What remains:** Several Section 7/8/9 acceptance criteria checkboxes still lag behind the implemented-and-tested code (e.g. apply replace_file/create_file, failed-operation reporting, snapshot-before/after-AI-change, Section 8 snapshot/revert criteria, Section 9 natural-language criteria, and the duplicated Section 10 "Suggested Implementation Order" list). These should be verified and checked off one at a time.
