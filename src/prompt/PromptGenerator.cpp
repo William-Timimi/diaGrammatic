@@ -233,6 +233,42 @@ QString PromptGenerator::fieldToNaturalLanguage(const QString& className, const 
     return sentence;
 }
 
+QString PromptGenerator::methodToNaturalLanguage(const QString& className, const ClassMethod& method) {
+    const QString name = method.name.trimmed();
+    if (name.isEmpty()) {
+        return QString();
+    }
+
+    const QString classLabel = className.trimmed().isEmpty()
+        ? QStringLiteral("unnamed class")
+        : QString("%1 class").arg(className.trimmed());
+
+    // Spell out the UML visibility marker, if any.
+    QString visibilityWord;
+    const QString vis = method.visibility.trimmed();
+    if (vis == "+") {
+        visibilityWord = QStringLiteral("public ");
+    } else if (vis == "-") {
+        visibilityWord = QStringLiteral("private ");
+    } else if (vis == "#") {
+        visibilityWord = QStringLiteral("protected ");
+    } else if (vis == "~") {
+        visibilityWord = QStringLiteral("package ");
+    }
+
+    // Describe the method itself; parameters and return type are handled by
+    // separate generators (later Section 9 tasks).
+    QString sentence = QString("The %1 has a %2method named %3.")
+        .arg(classLabel, visibilityWord, name);
+
+    const QString comment = method.comment.trimmed();
+    if (!comment.isEmpty()) {
+        sentence += QString(" It is described as: %1.").arg(comment);
+    }
+
+    return sentence;
+}
+
 QString PromptGenerator::getDiagramTypeName(DiagramType type) {
     switch (type) {
         case DiagramType::ClassDiagram:

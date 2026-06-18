@@ -6,6 +6,7 @@
 class DiagramCanvas;
 class ClassComponent;
 struct ClassField;
+struct ClassMethod;
 
 /**
  * PromptGenerator
@@ -103,6 +104,28 @@ public:
     //   " It is described as: <comment>."
     // Returns an empty string when the field has no name.
     static QString fieldToNaturalLanguage(const QString& className, const ClassField& field);
+
+    // Natural-language description of a single class METHOD/operation (Section 9
+    // "natural_language" prompt mode). Renders one readable English sentence that
+    // ties the method back to its owning class. This generator describes the
+    // method ITSELF (its name and visibility); its parameters and return type are
+    // described by separate, later generators and are NOT included here.
+    //
+    // `className` is the name of the class the method belongs to (used verbatim;
+    // when empty, the class is referred to as "unnamed class"). `method` supplies
+    // the operation's visibility, name and optional comment.
+    //
+    // OUTPUT FORMAT (deterministic, one sentence; <vis> is the spelled-out
+    // visibility word — "public" for "+", "private" for "-", "protected" for "#",
+    // "package" for "~" — and is omitted, with the article adjusted, when the
+    // method has no visibility marker):
+    //   - visible:   "The Dog class has a public method named bark."
+    //   - no vis:    "The Dog class has a method named bark."
+    //   - empty class name: "The unnamed class has a method named bark."
+    // If the method has a non-empty comment, one further sentence is appended:
+    //   " It is described as: <comment>."
+    // Returns an empty string when the method has no name.
+    static QString methodToNaturalLanguage(const QString& className, const ClassMethod& method);
 
 private:
     // Implementations of the three presets described above.

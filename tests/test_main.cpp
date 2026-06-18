@@ -4297,6 +4297,43 @@ private slots:
         f.type = "string";
         QVERIFY(PromptGenerator::fieldToNaturalLanguage("Dog", f).isEmpty());
     }
+
+    void methodToNaturalLanguageDescribesNamedMethod() {
+        ClassMethod m;
+        m.name = "bark";
+        QCOMPARE(PromptGenerator::methodToNaturalLanguage("Dog", m),
+                 QString("The Dog class has a method named bark."));
+    }
+
+    void methodToNaturalLanguageSpellsOutVisibility() {
+        ClassMethod m;
+        m.visibility = "+";
+        m.name = "bark";
+        QCOMPARE(PromptGenerator::methodToNaturalLanguage("Dog", m),
+                 QString("The Dog class has a public method named bark."));
+    }
+
+    void methodToNaturalLanguageAppendsComment() {
+        ClassMethod m;
+        m.name = "bark";
+        m.comment = "makes a sound";
+        QCOMPARE(PromptGenerator::methodToNaturalLanguage("Dog", m),
+                 QString("The Dog class has a method named bark. "
+                         "It is described as: makes a sound."));
+    }
+
+    void methodToNaturalLanguageHandlesEmptyClassName() {
+        ClassMethod m;
+        m.name = "bark";
+        QCOMPARE(PromptGenerator::methodToNaturalLanguage("", m),
+                 QString("The unnamed class has a method named bark."));
+    }
+
+    void methodToNaturalLanguageReturnsEmptyForNamelessMethod() {
+        ClassMethod m;  // no name
+        m.returnType = "void";
+        QVERIFY(PromptGenerator::methodToNaturalLanguage("Dog", m).isEmpty());
+    }
 };
 
 // ===========================================================================

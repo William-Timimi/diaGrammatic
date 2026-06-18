@@ -878,7 +878,7 @@ The Dog class inherits from the Animal class.
 * [x] Add a prompt generation mode setting.
 * [x] Add natural language prompt generation for classes.
 * [x] Add natural language prompt generation for fields.
-* [ ] Add natural language prompt generation for methods.
+* [x] Add natural language prompt generation for methods.
 * [ ] Add natural language prompt generation for method parameters.
 * [ ] Add natural language prompt generation for return types.
 * [ ] Add natural language prompt generation for inheritance.

@@ -3222,3 +3222,42 @@
   UML output mode; a settings UI control for the mode; and wiring the mode into
   the generator/prompt window. The class- and field-level sentences are now in
   place for the method generator to build on.
+
+## 2026-06-18 — Natural language prompt generation for methods (Section 9)
+
+**What changed**
+- Added `PromptGenerator::methodToNaturalLanguage(className, method)` (declared
+  in `src/prompt/PromptGenerator.h`, implemented in the `.cpp`), parallel to the
+  existing `fieldToNaturalLanguage`. It renders one deterministic English
+  sentence describing a single class METHOD/operation, tying it back to its
+  owning class:
+  - `"The Dog class has a method named bark."` (no visibility marker)
+  - `"The Dog class has a public method named bark."` (spelled-out visibility:
+    public/private/protected/package for +/-/#/~)
+  - empty class name -> `"The unnamed class has a method named bark."`
+  - a non-empty method comment appends `" It is described as: <comment>."`
+  - returns an empty string when the method has no name.
+- Scope is intentionally just the method itself (name + visibility + comment).
+  Parameters and return types are the next two separate Section 9 tasks, so they
+  are NOT described here yet — this keeps the change small and avoids starting a
+  later task.
+- Added a `struct ClassMethod;` forward declaration to the header and fully
+  documented the new function's output format in its header comment.
+
+**Tests/checks run**
+- Added five tests to the prompt-generator fixture in `tests/test_main.cpp`:
+  `methodToNaturalLanguageDescribesNamedMethod`, `...SpellsOutVisibility`,
+  `...AppendsComment`, `...HandlesEmptyClassName`, and
+  `...ReturnsEmptyForNamelessMethod`.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.38s).
+- Checked off "Add natural language prompt generation for methods" in PRD.md
+  (Section 9 Implementation Tasks).
+
+**What remains (Section 9)**
+- Next unchecked: natural-language generation for method parameters, return
+  types, inheritance, associations and tech stack diagrams; preserving the raw
+  UML output mode; and wiring the mode into the generator/prompt window. The
+  method-level sentence is now in place for the parameter/return-type generators
+  to build on.
