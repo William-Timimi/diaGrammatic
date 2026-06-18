@@ -5211,3 +5211,35 @@
   document state" and "Reverting logs a new action in the chat" (both are
   implemented in onChatRevertRequested; they still need a dedicated check/test).
   Sections 7, 8, and 9 also have remaining unchecked items.
+
+---
+
+## Section 6 — Reverting updates the canvas and document state
+
+**What changed**
+- Backed Section 6's acceptance criterion "Reverting updates the canvas and
+  document state." No production code changed: the revert flow already updates the
+  canvas/document state — `MainWindow::onChatRevertRequested` (`src/MainWindow.cpp:1047`)
+  parses the selected entry's `WorkspaceSnapshot` and calls `restoreWorkspaceState`
+  (`src/MainWindow.cpp:876`), which rebuilds every document tab by deserializing the
+  stored content onto fresh canvases (`DiagramCanvas::restoreFromSnapshot` /
+  `DiagramSerializer::deserialize`).
+- Added a focused regression test `revertUpdatesCanvasAndDocumentState()` in
+  `tests/test_main.cpp` (TestWorkspaceSnapshot). It captures a snapshot of a class
+  diagram containing only "Dog", makes a post-snapshot edit (adds "Cat"), then
+  restores the live canvas in place via `restoreFromSnapshot` and asserts the
+  canvas state rolls back to the snapshot — the "Cat" edit is gone and only "Dog"
+  remains. This pins the observable per-canvas effect the revert relies on; the tab
+  rebuild itself is GUI-bound and verified by inspection.
+- Checked off the criterion in PRD.md (Section 6 Acceptance Criteria).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0,
+  both kit `bin` dirs on PATH): build succeeded, `1/1 Test #1: uml_tests ...
+  Passed`, 100% passed (3.25s).
+
+**What remains (Section 6)**
+- Remaining unchecked acceptance criterion: "Reverting logs a new action in the
+  chat" (implemented in onChatRevertRequested via logAction(revertedWorkspace());
+  still needs a dedicated check/test). Sections 7, 8, and 9 also have remaining
+  unchecked items.

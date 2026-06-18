@@ -2799,6 +2799,40 @@ private slots:
         QVERIFY(techIds.contains("react"));
         QVERIFY(techIds.contains("aws_lambda"));
     }
+
+    // Section 6: "Reverting updates the canvas and document state." Reverting from
+    // the chat (MainWindow::onChatRevertRequested -> restoreWorkspaceState) restores
+    // each document by deserializing the stored snapshot onto a canvas. The tab
+    // rebuild is GUI-bound (verified by inspection); this pins the observable per-
+    // canvas effect the revert relies on — restoring an in-place canvas to a captured
+    // snapshot must roll its components/document state BACK to that snapshot, undoing
+    // any edits made after the snapshot was taken.
+    void revertUpdatesCanvasAndDocumentState() {
+        // State captured by the snapshot: a class diagram with just "Dog".
+        DiagramCanvas canvas(DiagramType::ClassDiagram);
+        ClassComponent* dog = new ClassComponent();
+        dog->setId("class-dog");
+        dog->setName("Dog");
+        canvas.addComponent(dog);
+
+        const QString snapshotContent =
+            MainWindow::captureWorkspaceState({&canvas}, 0).documents[0].content;
+        QVERIFY(!snapshotContent.isEmpty());
+
+        // The user keeps editing after the snapshot — a second class is added so the
+        // live canvas no longer matches the captured state.
+        ClassComponent* cat = new ClassComponent();
+        cat->setId("class-cat");
+        cat->setName("Cat");
+        canvas.addComponent(cat);
+        QCOMPARE(canvas.components().size(), 2);
+
+        // Reverting restores the canvas to the snapshot: the post-snapshot "Cat"
+        // edit is gone and only "Dog" remains.
+        canvas.restoreFromSnapshot(snapshotContent);
+        QCOMPARE(canvas.components().size(), 1);
+        QCOMPARE(canvas.components().first()->id(), QString("class-dog"));
+    }
 };
 
 // ===========================================================================
