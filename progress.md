@@ -5352,3 +5352,11 @@
 **Tests/checks run:** `mingw32-make test` — full build succeeded; ctest suite `uml_tests` passed (100%, 0 failures, 3.04s).
 
 **What remains:** Several Section 7/8/9 acceptance criteria checkboxes still lag behind the implemented-and-tested code (e.g. apply replace_file/create_file, failed-operation reporting, snapshot-before/after-AI-change, Section 8 snapshot/revert criteria, Section 9 natural-language criteria, and the duplicated Section 10 "Suggested Implementation Order" list). These should be verified and checked off one at a time.
+
+## 2026-06-18 — Verify invalid JSON is shown as an error without crashing (PRD Section 7)
+
+**What changed:** Checked off the Section 7 acceptance criterion "Invalid JSON is shown as an error without crashing." No code change was required — the behavior is already implemented and tested. `MainWindow::onChatSendRequested` (src/MainWindow.cpp:997-1002) calls `StructuredAiResponseParser::parse()`; on failure it adds a system chat message ("AI returned an invalid response: " + reason) and returns early, so nothing is applied and the app does not crash or dump raw JSON. The parser's rejection of malformed/non-object/unsupported input is exercised by `TestStructuredAiResponseParser::rejectsInvalidJsonGracefully` and related cases (tests/test_main.cpp:3301+), and `invalidJsonIsRejectedAndNothingApplied` (tests/test_main.cpp:3758) confirms no operations run on a parse failure.
+
+**Tests/checks run:** `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0 on PATH) — full build succeeded; ctest suite `uml_tests` passed (100%, 0 failures, 3.32s).
+
+**What remains:** Section 7 still has unchecked acceptance criteria (apply replace_file/create_file operations, failed operations reported clearly, snapshots before/after AI changes) plus the matching implementation-order items; Sections 8 and 9 also have remaining unchecked criteria. These appear largely implemented and should be verified/checked off one at a time.
