@@ -3,8 +3,132 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QRegularExpression>
+#include <QStringList>
 
 namespace AiOperationApplier {
+namespace {
+
+// Applies `diff` (a unified diff) to `original` and writes the patched text to
+// `*result`. Returns true on success; on failure returns false, sets `*error`
+// to a human-readable reason, and leaves `*result` unspecified.
+//
+// Each hunk header `@@ -oldStart[,oldCount] +newStart[,newCount] @@` locates the
+// hunk against the ORIGINAL file by `oldStart` (1-based). Within a hunk, ` `
+// context and `-` removed lines must match the original exactly; `+` lines are
+// inserted. Any mismatch (or a malformed/empty diff) is a clear failure so the
+// caller can leave the file untouched. A `\ No newline at end of file` marker
+// drops the trailing newline from the output.
+bool applyUnifiedDiff(const QString& original, const QString& diff,
+                      QString* result, QString* error) {
+    auto fail = [&](const QString& reason) -> bool {
+        if (error) *error = reason;
+        return false;
+    };
+
+    // Split the original into text lines, remembering a trailing newline so we
+    // can restore the exact terminator after patching.
+    bool hadTrailingNewline = original.endsWith(QLatin1Char('\n'));
+    QStringList src = original.split(QLatin1Char('\n'));
+    if (hadTrailingNewline && !src.isEmpty())
+        src.removeLast();  // drop the empty element produced by the final '\n'
+
+    QStringList diffLines = diff.split(QLatin1Char('\n'));
+    // Drop the empty trailing element produced by the diff's own final newline,
+    // so it is not mistaken for an empty context line at end of patch.
+    if (diff.endsWith(QLatin1Char('\n')) && !diffLines.isEmpty())
+        diffLines.removeLast();
+
+    static const QRegularExpression hunkRe(
+        QStringLiteral("^@@ -([0-9]+)(?:,[0-9]+)? \\+([0-9]+)(?:,[0-9]+)? @@"));
+
+    QStringList out;
+    int srcIndex = 0;  // 0-based index into src
+    int i = 0;
+    bool sawHunk = false;
+
+    while (i < diffLines.size()) {
+        const QString& line = diffLines.at(i);
+        const QRegularExpressionMatch m = hunkRe.match(line);
+        if (!m.hasMatch()) {
+            // Before the first hunk, ignore preamble (file headers, blank lines).
+            // Once hunks have started, any non-hunk line outside a body is stray.
+            if (!sawHunk) { ++i; continue; }
+            if (line.isEmpty()) { ++i; continue; }
+            return fail(QStringLiteral("unexpected line in patch: %1").arg(line));
+        }
+        sawHunk = true;
+        const int oldStart = m.captured(1).toInt();
+        const int hunkSrc = oldStart > 0 ? oldStart - 1 : 0;
+        if (hunkSrc < srcIndex)
+            return fail(QStringLiteral("patch hunks are out of order"));
+        if (hunkSrc > src.size())
+            return fail(QStringLiteral("patch hunk starts past end of file"));
+        // Copy unchanged original lines preceding this hunk.
+        while (srcIndex < hunkSrc) {
+            out.append(src.at(srcIndex));
+            ++srcIndex;
+        }
+        ++i;  // move past the hunk header
+
+        // Process the hunk body until the next hunk header or end of diff.
+        while (i < diffLines.size()) {
+            const QString& body = diffLines.at(i);
+            if (hunkRe.match(body).hasMatch()) break;
+            if (body.isEmpty()) {
+                // A bare empty line stands for an empty context line whose
+                // leading space was stripped (some tools/JSON do this).
+                if (srcIndex >= src.size() || !src.at(srcIndex).isEmpty())
+                    return fail(QStringLiteral("patch context mismatch at line %1")
+                                    .arg(srcIndex + 1));
+                out.append(QString());
+                ++srcIndex;
+                ++i;
+                continue;
+            }
+            const QChar tag = body.at(0);
+            const QString text = body.mid(1);
+            if (tag == QLatin1Char(' ')) {
+                if (srcIndex >= src.size() || src.at(srcIndex) != text)
+                    return fail(QStringLiteral("patch context mismatch at line %1")
+                                    .arg(srcIndex + 1));
+                out.append(text);
+                ++srcIndex;
+            } else if (tag == QLatin1Char('-')) {
+                if (srcIndex >= src.size() || src.at(srcIndex) != text)
+                    return fail(QStringLiteral("patch removal mismatch at line %1")
+                                    .arg(srcIndex + 1));
+                ++srcIndex;
+            } else if (tag == QLatin1Char('+')) {
+                out.append(text);
+            } else if (tag == QLatin1Char('\\')) {
+                // "\ No newline at end of file" — output ends without a newline.
+                hadTrailingNewline = false;
+            } else {
+                return fail(QStringLiteral("unrecognised patch line: %1").arg(body));
+            }
+            ++i;
+        }
+    }
+
+    if (!sawHunk)
+        return fail(QStringLiteral("patch contains no hunks"));
+
+    // Append any remaining unchanged original lines.
+    while (srcIndex < src.size()) {
+        out.append(src.at(srcIndex));
+        ++srcIndex;
+    }
+
+    QString patched = out.join(QLatin1Char('\n'));
+    if (hadTrailingNewline)
+        patched.append(QLatin1Char('\n'));
+    if (result) *result = patched;
+    if (error) error->clear();
+    return true;
+}
+
+}  // namespace
 
 int ApplyReport::appliedCount() const {
     int n = 0;
@@ -197,9 +321,68 @@ OperationOutcome applyOne(const AiOperation& op, const QString& workspaceRoot) {
         return outcome;
     }
 
-    // The remaining per-type handlers (patch_file / update_workspace_document)
-    // are implemented by their own later Section 7 tasks. Until then, record a
-    // clear failure rather than silently doing nothing or touching the disk.
+    // patch_file: apply op.content (a unified diff) to an EXISTING file. The
+    // file must already exist (creating a new file is create_file's job) and
+    // must not be a directory. If any hunk fails to match the current contents
+    // the file is left untouched and a clear failure is recorded.
+    if (op.type == QString::fromLatin1(AiOperationKind::PatchFile)) {
+        const QFileInfo info(resolved);
+        if (!info.exists()) {
+            outcome.applied = false;
+            outcome.message =
+                QStringLiteral("patch_file target does not exist: %1").arg(op.path);
+            return outcome;
+        }
+        if (info.isDir()) {
+            outcome.applied = false;
+            outcome.message =
+                QStringLiteral("patch_file target is a directory: %1").arg(op.path);
+            return outcome;
+        }
+
+        QFile in(resolved);
+        if (!in.open(QIODevice::ReadOnly)) {
+            outcome.applied = false;
+            outcome.message = QStringLiteral("could not open file for reading: %1 (%2)")
+                                  .arg(op.path, in.errorString());
+            return outcome;
+        }
+        const QString original = QString::fromUtf8(in.readAll());
+        in.close();
+
+        QString patched;
+        QString diffError;
+        if (!applyUnifiedDiff(original, op.content, &patched, &diffError)) {
+            outcome.applied = false;
+            outcome.message =
+                QStringLiteral("could not apply patch to %1: %2").arg(op.path, diffError);
+            return outcome;
+        }
+
+        QFile out(resolved);
+        if (!out.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+            outcome.applied = false;
+            outcome.message = QStringLiteral("could not open file for writing: %1 (%2)")
+                                  .arg(op.path, out.errorString());
+            return outcome;
+        }
+        const QByteArray bytes = patched.toUtf8();
+        const qint64 written = out.write(bytes);
+        out.close();
+        if (written != bytes.size()) {
+            outcome.applied = false;
+            outcome.message = QStringLiteral("failed to write file: %1").arg(op.path);
+            return outcome;
+        }
+
+        outcome.applied = true;
+        outcome.message = QStringLiteral("patched file: %1").arg(op.path);
+        return outcome;
+    }
+
+    // The remaining per-type handler (update_workspace_document) is implemented
+    // by its own later Section 7 task. Until then, record a clear failure rather
+    // than silently doing nothing or touching the disk.
     outcome.applied = false;
     outcome.message = QStringLiteral("operation '%1' is not yet implemented").arg(op.type);
     return outcome;

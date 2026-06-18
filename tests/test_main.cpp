@@ -2786,6 +2786,70 @@ private slots:
         QVERIFY(QDir(QDir(dir.path()).absoluteFilePath(rel)).exists());
     }
 
+    void patchFileAppliesUnifiedDiff() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString rel = QStringLiteral("notes.txt");
+        const QString abs = QDir(dir.path()).absoluteFilePath(rel);
+        QFile seed(abs);
+        QVERIFY(seed.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        seed.write("line1\nline2\nline3\n");
+        seed.close();
+
+        const QString diff = QStringLiteral(
+            "@@ -1,3 +1,3 @@\n"
+            " line1\n"
+            "-line2\n"
+            "+line2 changed\n"
+            " line3\n");
+        AiOperation op(QString::fromLatin1(AiOperationKind::PatchFile), rel, diff);
+        const AiOperationApplier::OperationOutcome out =
+            AiOperationApplier::applyOne(op, dir.path());
+        QVERIFY(out.applied);
+
+        QFile check(abs);
+        QVERIFY(check.open(QIODevice::ReadOnly));
+        QCOMPARE(QString::fromUtf8(check.readAll()),
+                 QStringLiteral("line1\nline2 changed\nline3\n"));
+    }
+
+    void patchFileFailsWhenTargetMissing() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString diff = QStringLiteral("@@ -1,1 +1,1 @@\n-a\n+b\n");
+        AiOperation op(QString::fromLatin1(AiOperationKind::PatchFile),
+                       QStringLiteral("ghost.txt"), diff);
+        const AiOperationApplier::OperationOutcome out =
+            AiOperationApplier::applyOne(op, dir.path());
+        QVERIFY(!out.applied);
+        QVERIFY(!out.message.isEmpty());
+    }
+
+    void patchFileFailsOnContextMismatchAndLeavesFileIntact() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString rel = QStringLiteral("notes.txt");
+        const QString abs = QDir(dir.path()).absoluteFilePath(rel);
+        QFile seed(abs);
+        QVERIFY(seed.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        seed.write("alpha\nbeta\n");
+        seed.close();
+
+        // The patch expects "WRONG" where the file has "alpha": must fail and
+        // leave the file untouched.
+        const QString diff = QStringLiteral("@@ -1,1 +1,1 @@\n-WRONG\n+new\n");
+        AiOperation op(QString::fromLatin1(AiOperationKind::PatchFile), rel, diff);
+        const AiOperationApplier::OperationOutcome out =
+            AiOperationApplier::applyOne(op, dir.path());
+        QVERIFY(!out.applied);
+        QVERIFY(!out.message.isEmpty());
+
+        QFile check(abs);
+        QVERIFY(check.open(QIODevice::ReadOnly));
+        QCOMPARE(QString::fromUtf8(check.readAll()),
+                 QStringLiteral("alpha\nbeta\n"));
+    }
+
     void applyCollectsOneOutcomePerOperation() {
         QTemporaryDir dir;
         StructuredAiResponse r;

@@ -2407,3 +2407,42 @@
   `update_workspace_document`, then displaying the user-facing `message` in chat
   and logging applied operations.
 - Remaining PRD sections 8–9.
+
+## 2026-06-18 — Implement patch_file AI operation (Section 7)
+
+**What changed**
+- Implemented the `patch_file` operation in `AiOperationApplier::applyOne`
+  (`src/ai/AiOperationApplier.cpp`). It reads the EXISTING target file, applies
+  `op.content` (a unified diff) via a new file-local `applyUnifiedDiff()` helper,
+  and writes the patched result back (UTF-8). Fails clearly — leaving the file
+  untouched — when the target is missing (use create_file), is a directory, or
+  when any hunk's context (` `) / removed (`-`) line does not match the current
+  contents, or the diff is malformed/empty. Path safety is enforced by the
+  existing `resolveSafePath()` before any I/O.
+- `applyUnifiedDiff()` parses `@@ -oldStart[,n] +newStart[,n] @@` hunk headers
+  (regex), locates each hunk against the original by `oldStart` (1-based), copies
+  unchanged leading lines, then verifies/consumes context and removed lines and
+  inserts added (`+`) lines. It preserves the file's trailing-newline state and
+  honours a `\ No newline at end of file` marker. Leading preamble (file headers,
+  blank lines before the first hunk) is ignored; out-of-order hunks and hunks
+  past EOF are rejected. The diff's own trailing-newline split artifact is dropped
+  so it isn't mistaken for an empty context line (this was caught by the first
+  test run and fixed).
+- Updated the per-type handler docs in `src/ai/AiOperationApplier.h` (patch_file
+  now IMPLEMENTED; only update_workspace_document remains).
+
+**Tests/checks run**
+- Added three tests to `TestAiOperationApplier` in `tests/test_main.cpp`:
+  `patchFileAppliesUnifiedDiff` (a line-changing hunk applies and the file
+  matches), `patchFileFailsWhenTargetMissing`, and
+  `patchFileFailsOnContextMismatchAndLeavesFileIntact` (mismatch fails and the
+  original contents are preserved).
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1
+  on PATH): build succeeded, `1/1 Test #1: uml_tests ... Passed`, 100% passed
+  (3.52s).
+
+**What remains (Section 7)**
+- Still unchecked: `update_workspace_document` support, displaying the
+  user-facing `message` in chat, logging applied operations in chat, and the
+  Section 7 tests/verification-notes task.
+- Remaining PRD sections 8–9 (snapshots/revert, natural-language prompts).

@@ -40,9 +40,15 @@
  *   - delete_file: IMPLEMENTED — removes an EXISTING, non-directory file at the
  *     target path (op.content is ignored). Fails clearly if the target does not
  *     exist or is a directory (it never deletes whole folders).
- *   - patch_file / update_workspace_document: filled in by their own later
- *     Section 7 tasks. Until a given type is implemented, applyOne() records a
- *     clear "not yet implemented" failure for it rather than touching the disk.
+ *   - patch_file: IMPLEMENTED — applies op.content (a unified diff) to an
+ *     EXISTING, non-directory file. Each hunk's context (` `) and removed (`-`)
+ *     lines must match the current file exactly; added (`+`) lines are inserted.
+ *     If any hunk fails to match (or the diff is malformed) the file is left
+ *     untouched and a clear failure is recorded. Fails clearly if the target does
+ *     not exist (use create_file for new files) or is a directory.
+ *   - update_workspace_document: filled in by its own later Section 7 task. Until
+ *     it is implemented, applyOne() records a clear "not yet implemented" failure
+ *     for it rather than touching the disk.
  */
 namespace AiOperationApplier {
 
