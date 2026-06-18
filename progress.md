@@ -5767,3 +5767,18 @@ save on change, AI settings section) are likewise complete under Section 4 but
 still unticked in the summary; plus the remaining summary checkboxes in Phases 3,
 5, 6, and 7. These are bookkeeping-only — the underlying feature sections are
 already checked.
+
+---
+
+## 2026-06-18 — Verify and check off "Load settings on startup" (PRD Phase 2)
+
+**What changed:** Verified the "Load settings on startup" task is already implemented; checked it off in PRD.md Phase 2. No source changes needed.
+
+**Verification:**
+- `Settings::load()` and `Settings::loadOrCreateDefaults()` are implemented in `src/Settings.cpp` (declared/documented in `src/Settings.h`). They resolve the OS-specific path via `Settings::filePath()` (Qt `QStandardPaths::AppConfigLocation`), handle missing files (return defaults, no error), unreadable files, and corrupt/non-object JSON (self-heal: rename to `.corrupt`, rewrite defaults).
+- Settings are loaded at app startup in `MainWindow` construction: `MainWindow.cpp:127` calls `Settings::loadOrCreateDefaults()` to apply the persisted prompt mode. Additional reads at lines 823, 829, 961.
+- Existing tests in `tests/test_main.cpp` cover load behavior: `loadMissingFileReturnsDefaultsWithoutError`, `loadReadsAndParsesAnExistingFile`, `loadCorruptFileReturnsDefaultsWithError`, `loadOrCreateDefaultsWritesDefaultsWhenMissing`, `loadOrCreateDefaultsRecoversFromCorruptFile`, `loadOrCreateDefaultsRecoversFromNonObjectRootFile`, `loadOrCreateDefaultsDoesNotClobberExistingFile`.
+
+**Checks run:** `mingw32-make test` — build succeeded, all tests passed (1/1 ctest target, 0 failures, ~3.2s).
+
+**What remains (PRD Phase 2):** "Save settings on change" and "Add AI settings section".
