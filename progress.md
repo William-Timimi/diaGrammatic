@@ -1,5 +1,41 @@
 # Progress Log
 
+## 2026-06-18 — Natural language prompt generation for tech stack diagrams (Section 9)
+
+**What changed**
+- Added `PromptGenerator::techStackToNaturalLanguage(technologies)` (declared in
+  `src/prompt/PromptGenerator.h`, implemented in the `.cpp`), following the same
+  plain-data, deterministic style as the other Section 9 generators. It takes an
+  ordered `QList<QPair<QString, QString>>` where each entry's `.first` is a
+  technology display name and `.second` is its optional user label, and renders
+  one English sentence summarizing the board:
+  - none → `"The tech stack diagram has no technologies selected."`
+  - one → `"The tech stack diagram includes React."`
+  - labeled → `"The tech stack diagram includes PostgreSQL (labeled \"primary DB\")."`
+  - two → `"The tech stack diagram includes React and Vue."`
+  - three+ → `"The tech stack diagram includes React, Vue, and Python."`
+    (names joined with `", "` and a final `", and "`).
+  Entries with an empty name are skipped. A tech stack board has no
+  relationships, so a single flat sentence captures its meaning (unlike the UML
+  graph generators). Added `<QList>`/`<QPair>` includes to the header.
+- Documented the new function in the header.
+
+**Tests/checks run**
+- Added six cases to `TestPromptGenerator` in `tests/test_main.cpp`:
+  `techStackToNaturalLanguageReportsNoTechnologies`,
+  `...DescribesSingleTechnology`, `...AppendsLabel`, `...JoinsTwoTechnologies`,
+  `...JoinsThreeTechnologies`, and `...SkipsNamelessEntries`.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.42s).
+- Checked off "Add natural language prompt generation for tech stack diagrams" in
+  PRD.md (Section 9 Implementation Tasks).
+
+**What remains (Section 9)**
+- Still unchecked: preserve raw UML output mode; and the Section 9
+  tests/verification-notes task.
+- Remaining PRD sections 5–8 acceptance criteria and Section 9 items above.
+
 ## 2026-06-18 — Natural language prompt generation for associations (Section 9)
 
 **What changed**

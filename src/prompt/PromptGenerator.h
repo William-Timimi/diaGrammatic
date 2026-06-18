@@ -1,6 +1,8 @@
 #pragma once
 
 #include <QString>
+#include <QList>
+#include <QPair>
 #include "../DiagramType.h"
 
 class DiagramCanvas;
@@ -220,6 +222,29 @@ public:
                                                 const QString& toName,
                                                 const QString& label,
                                                 ConnectionType type);
+
+    // Natural-language summary of a TECH STACK diagram (Section 9
+    // "natural_language" prompt mode). Renders one readable English sentence
+    // listing the technologies placed on a tech stack board. Unlike a UML graph,
+    // a tech stack board has no relationships, so a single flat sentence captures
+    // its meaning.
+    //
+    // `technologies` is the ordered list of placed technologies; each entry's
+    // `.first` is the technology display name (e.g. "React") and `.second` is its
+    // OPTIONAL user-supplied label (e.g. "v18", "primary DB"), empty when none.
+    // Names are used verbatim (trimmed); entries with an empty name are skipped.
+    // When an entry has a non-empty label it is rendered as
+    // `<name> (labeled "<label>")`.
+    //
+    // OUTPUT FORMAT (deterministic, one sentence):
+    //   - none:    "The tech stack diagram has no technologies selected."
+    //   - one:     "The tech stack diagram includes React."
+    //   - labeled: "The tech stack diagram includes PostgreSQL (labeled \"primary DB\")."
+    //   - two:     "The tech stack diagram includes React and Vue."
+    //   - three+:  "The tech stack diagram includes React, Vue, and Python."
+    //   (three or more names are joined with ", " and a final ", and ".)
+    static QString techStackToNaturalLanguage(
+        const QList<QPair<QString, QString>>& technologies);
 
 private:
     // Implementations of the three presets described above.

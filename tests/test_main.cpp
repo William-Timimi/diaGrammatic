@@ -4492,6 +4492,38 @@ private slots:
         QVERIFY(PromptGenerator::associationToNaturalLanguage(
                     "Dog", "Animal", "", ConnectionType::Generalization).isEmpty());
     }
+
+    void techStackToNaturalLanguageReportsNoTechnologies() {
+        QCOMPARE(PromptGenerator::techStackToNaturalLanguage({}),
+                 QString("The tech stack diagram has no technologies selected."));
+    }
+
+    void techStackToNaturalLanguageDescribesSingleTechnology() {
+        QCOMPARE(PromptGenerator::techStackToNaturalLanguage({{"React", ""}}),
+                 QString("The tech stack diagram includes React."));
+    }
+
+    void techStackToNaturalLanguageAppendsLabel() {
+        QCOMPARE(PromptGenerator::techStackToNaturalLanguage({{"PostgreSQL", "primary DB"}}),
+                 QString("The tech stack diagram includes PostgreSQL (labeled \"primary DB\")."));
+    }
+
+    void techStackToNaturalLanguageJoinsTwoTechnologies() {
+        QCOMPARE(PromptGenerator::techStackToNaturalLanguage({{"React", ""}, {"Vue", ""}}),
+                 QString("The tech stack diagram includes React and Vue."));
+    }
+
+    void techStackToNaturalLanguageJoinsThreeTechnologies() {
+        QCOMPARE(PromptGenerator::techStackToNaturalLanguage(
+                     {{"React", ""}, {"Vue", ""}, {"Python", ""}}),
+                 QString("The tech stack diagram includes React, Vue, and Python."));
+    }
+
+    void techStackToNaturalLanguageSkipsNamelessEntries() {
+        QCOMPARE(PromptGenerator::techStackToNaturalLanguage(
+                     {{"React", ""}, {"", "ignored"}}),
+                 QString("The tech stack diagram includes React."));
+    }
 };
 
 // ===========================================================================

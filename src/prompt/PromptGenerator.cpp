@@ -428,6 +428,40 @@ QString PromptGenerator::associationToNaturalLanguage(const QString& fromName,
     return sentence;
 }
 
+QString PromptGenerator::techStackToNaturalLanguage(
+    const QList<QPair<QString, QString>>& technologies) {
+    // Build one rendered phrase per technology, skipping nameless entries.
+    QStringList phrases;
+    for (const QPair<QString, QString>& tech : technologies) {
+        const QString name = tech.first.trimmed();
+        if (name.isEmpty()) {
+            continue;
+        }
+        const QString label = tech.second.trimmed();
+        if (label.isEmpty()) {
+            phrases += name;
+        } else {
+            phrases += QString("%1 (labeled \"%2\")").arg(name, label);
+        }
+    }
+
+    if (phrases.isEmpty()) {
+        return QStringLiteral("The tech stack diagram has no technologies selected.");
+    }
+
+    QString list;
+    if (phrases.size() == 1) {
+        list = phrases.first();
+    } else if (phrases.size() == 2) {
+        list = phrases.at(0) + " and " + phrases.at(1);
+    } else {
+        const QString last = phrases.takeLast();
+        list = phrases.join(", ") + ", and " + last;
+    }
+
+    return QString("The tech stack diagram includes %1.").arg(list);
+}
+
 QString PromptGenerator::getDiagramTypeName(DiagramType type) {
     switch (type) {
         case DiagramType::ClassDiagram:
