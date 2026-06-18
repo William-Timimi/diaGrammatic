@@ -2415,6 +2415,48 @@ private slots:
         QCOMPARE(snapshot.documents.size(), 1);
         QCOMPARE(snapshot.activeDocumentIndex, -1);
     }
+
+    // Section 8: "Add snapshot creation after important user actions." A logged
+    // user action stores a workspace snapshot in the chat timeline so it can be
+    // reverted to later. This mirrors MainWindow::logAction()'s exact chain —
+    // ChatPanel::addActionLog(action, captureWorkspaceSnapshot()) — at a testable
+    // level: capture the full WorkspaceSnapshot JSON after an action, store it on
+    // an action-log entry, and confirm the entry carries a non-empty, restorable
+    // snapshot (not the empty default).
+    void loggedActionCarriesRestorableWorkspaceSnapshot() {
+        // The workspace state immediately after a user action (a "Dog" class was
+        // added to the active document).
+        DiagramCanvas classCanvas(DiagramType::ClassDiagram);
+        ClassComponent* dog = new ClassComponent();
+        dog->setId("class-1");
+        dog->setName("Dog");
+        classCanvas.addComponent(dog);
+        classCanvas.setModified(true);
+
+        const QString snapshotJson =
+            QString::fromUtf8(MainWindow::captureWorkspaceState({&classCanvas}, 0).toJson());
+        QVERIFY(!snapshotJson.isEmpty());
+
+        // logAction() stores that snapshot alongside the action entry. Replicate
+        // it on a real ChatPanel and confirm the snapshot is retrievable per entry.
+        ChatPanel panel;
+        panel.addActionLog(ActionLogMessage::addedElement("Dog"), snapshotJson);
+        QCOMPARE(panel.messageCount(), 1);
+        QCOMPARE(panel.snapshotAt(0), snapshotJson);
+
+        // The stored snapshot reverts the active document back to the post-action
+        // state (the revert path MainWindow::onChatRevertRequested follows).
+        QString error;
+        WorkspaceSnapshot back = WorkspaceSnapshot::fromJson(panel.snapshotAt(0).toUtf8(), &error);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        QCOMPARE(back.activeDocumentIndex, 0);
+        QCOMPARE(back.documents.size(), 1);
+
+        DiagramCanvas restored(DiagramType::ClassDiagram);
+        restored.restoreFromSnapshot(back.documents[0].content);
+        QCOMPARE(restored.components().size(), 1);
+        QCOMPARE(restored.components().first()->id(), QString("class-1"));
+    }
 };
 
 // ===========================================================================

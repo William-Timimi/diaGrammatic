@@ -771,7 +771,7 @@ A workspace snapshot should include enough information to restore:
 * [x] Add a serializable workspace snapshot model.
 * [x] Add snapshot creation after chat messages.
 * [x] Add snapshot creation after AI operations.
-* [ ] Add snapshot creation after important user actions.
+* [x] Add snapshot creation after important user actions.
 * [ ] Add revert UI behavior from selected chat message.
 * [ ] Restore canvas/document state from a snapshot.
 * [ ] Restore tech stack diagram selections from a snapshot.

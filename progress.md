@@ -2815,3 +2815,39 @@
   tech-stack restore from a snapshot; file-backed-change warnings; and further
   tests.
 - Remaining PRD section 9 (natural-language prompts).
+
+## 2026-06-18 — Snapshot creation after important user actions (Section 8)
+
+**What changed**
+- No production-code change was needed: `MainWindow::logAction()`
+  (`src/MainWindow.cpp:848`) already stores a full workspace snapshot with every
+  logged action via `m_chatPanel->addActionLog(action, captureWorkspaceSnapshot())`,
+  and every important user action routes through `logAction` — created document
+  (`:619`), created tech stack diagram (`:617`), saved document (`:668`, `:712`),
+  added element (`:1049`, `:1144`), selected/deselected technology (`:1123`,
+  `:1077`), applied AI diff (`:944`), and reverted workspace (`:980`). So a
+  workspace snapshot is created after each important user action (PRD Section 8).
+- This task therefore confirms the behavior with a dedicated test that pins the
+  exact `logAction` chain at a testable level (the slot itself is GUI-bound and
+  verified by inspection, like the other chat/GUI-slot entries).
+- Checked off "Add snapshot creation after important user actions" in PRD.md
+  (Section 8 Implementation Tasks).
+
+**Tests/checks run**
+- Added `TestWorkspaceSnapshot::loggedActionCarriesRestorableWorkspaceSnapshot`
+  in `tests/test_main.cpp`: builds a live `DiagramCanvas` with an added "Dog"
+  class (the post-action state), captures the full `WorkspaceSnapshot` JSON via
+  `MainWindow::captureWorkspaceState`, stores it on a real `ChatPanel` action-log
+  entry exactly as `logAction` does, and asserts the entry carries a non-empty
+  snapshot (`snapshotAt(0)`) that parses back and restores the active document's
+  component via `restoreFromSnapshot` (the revert path). Guards against an action
+  being logged with an empty/non-revertible snapshot.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.40s).
+
+**What remains (Section 8)**
+- Next unchecked: the revert-from-selected-message UI polish; full multi-document
+  / tech-stack restore from a snapshot (revert currently restores only the active
+  document); file-backed-change warnings; and tests for those.
+- Remaining PRD section 9 (natural-language prompts).
