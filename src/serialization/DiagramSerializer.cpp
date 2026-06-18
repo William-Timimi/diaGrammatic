@@ -112,6 +112,7 @@ QString DiagramSerializer::defaultFileName(DiagramType type) {
         case DiagramType::ComponentDiagram: return QStringLiteral("component_diagram.uml");
         case DiagramType::StyleGuide:       return QStringLiteral("style_guide.umlstyle");
         case DiagramType::TechStackDiagram: return QStringLiteral("tech_stack_diagram.uml");
+        case DiagramType::DeploymentDiagram: return QStringLiteral("deployment_diagram.uml");
     }
     return QStringLiteral("diagram.uml");
 }

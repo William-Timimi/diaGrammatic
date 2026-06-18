@@ -79,7 +79,7 @@ The user should only see a save dialog when:
 * [x] New activity diagrams suggest `activity_diagram.uml` by default.
 * [x] New state diagrams suggest `state_diagram.uml` by default.
 * [x] New component diagrams suggest `component_diagram.uml` by default.
-* [ ] New deployment diagrams suggest `deployment_diagram.uml` by default.
+* [x] New deployment diagrams suggest `deployment_diagram.uml` by default.
 * [x] New tech stack diagrams suggest `tech_stack_diagram.uml` by default.
 * [x] If the suggested filename already exists, the next available numbered filename is suggested.
 * [x] Numbering starts at `1`.

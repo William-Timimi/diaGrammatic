@@ -497,6 +497,8 @@ void TestSerializer::defaultFileNameMatchesDiagramType() {
              QString("style_guide.umlstyle"));
     QCOMPARE(DiagramSerializer::defaultFileName(DiagramType::TechStackDiagram),
              QString("tech_stack_diagram.uml"));
+    QCOMPARE(DiagramSerializer::defaultFileName(DiagramType::DeploymentDiagram),
+             QString("deployment_diagram.uml"));
 }
 
 void TestSerializer::nextAvailableFileNameNumbersDuplicates() {

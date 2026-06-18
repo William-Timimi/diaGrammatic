@@ -98,8 +98,9 @@ public:
     // Used by "Save As" to pre-fill a meaningful name. The returned value is a
     // bare filename (no directory); the caller is responsible for joining it to a
     // folder and de-duplicating against existing files. UML diagram types use the
-    // ".uml" extension (including TechStackDiagram -> "tech_stack_diagram.uml");
-    // StyleGuide uses ".umlstyle". Unknown types fall back to "diagram.uml".
+    // ".uml" extension (including TechStackDiagram -> "tech_stack_diagram.uml"
+    // and DeploymentDiagram -> "deployment_diagram.uml"); StyleGuide uses
+    // ".umlstyle". Unknown types fall back to "diagram.uml".
     static QString defaultFileName(DiagramType type);
 
     // Return a filename, based on `desiredName`, that does not already exist in

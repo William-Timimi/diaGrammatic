@@ -32,8 +32,9 @@ enum class DiagramType {
     // Appended -- do not reorder above (persisted as a raw int by save files).
     StyleGuide,       // Design style guide: column board of text styles / colour
                       // swatches (NOT a UML diagram; uses StyleGuideCanvas).
-    TechStackDiagram  // Tech stack board: technology logos selected from grouped
+    TechStackDiagram, // Tech stack board: technology logos selected from grouped
                       // categories (NOT a UML diagram; no connections/edges).
+    DeploymentDiagram // Deployment diagram: nodes/artifacts and their links.
 };
 
 // Identifies the concrete kind of a DiagramComponent. Every concrete component

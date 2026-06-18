@@ -71,6 +71,7 @@ QString diagramTypeTitle(DiagramType type) {
         case DiagramType::ComponentDiagram: return "Component Diagram";
         case DiagramType::StyleGuide:       return "Style Guide";
         case DiagramType::TechStackDiagram: return "Tech Stack Diagram";
+        case DiagramType::DeploymentDiagram: return "Deployment Diagram";
         default:                            return "Diagram";
     }
 }

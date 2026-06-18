@@ -592,6 +592,8 @@ QString PromptGenerator::getDiagramTypeName(DiagramType type) {
             return "Style Guide";
         case DiagramType::TechStackDiagram:
             return "Tech Stack Diagram";
+        case DiagramType::DeploymentDiagram:
+            return "Deployment Diagram";
         default:
             return "UML Diagram";
     }

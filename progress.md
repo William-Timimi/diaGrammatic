@@ -1,5 +1,44 @@
 # Progress Log
 
+## 2026-06-18 — Deployment diagram default filename (Section 1)
+
+**What changed**
+- This completes the last unchecked Section 1 acceptance criterion, "New
+  deployment diagrams suggest `deployment_diagram.uml` by default." Prior runs
+  deferred it because there was no `DiagramType::DeploymentDiagram` enumerator;
+  this run adds it as the minimal, safe change to satisfy the criterion:
+  - Appended `DeploymentDiagram` to the `DiagramType` enum
+    (`src/DiagramType.h`) — added at the END (after `TechStackDiagram`) so the
+    raw-int persistence of existing types is unaffected, per the enum's own
+    "append at end" note.
+  - Added `case DiagramType::DeploymentDiagram: return "deployment_diagram.uml";`
+    to `DiagramSerializer::defaultFileName()`
+    (`src/serialization/DiagramSerializer.cpp`) and updated its header doc.
+  - Added the matching display-name cases to `MainWindow::diagramTypeTitle()`
+    ("Deployment Diagram") and `PromptGenerator::getDiagramTypeName()`
+    ("Deployment Diagram") so the type reads correctly instead of falling
+    through to the generic default labels.
+- The build has no `-Werror`, and the remaining `switch(DiagramType)` sites
+  (ComponentPalette, etc.) all have `default` cases, so the new enumerator does
+  not break compilation; a Deployment diagram simply has no palette buttons yet
+  (no UI to create one is in scope here — the criterion is only the default
+  filename, verified at the serializer level like every other type's criterion).
+
+**Tests/checks run**
+- Added a `QCOMPARE` line to `TestSerializer::defaultFileNameMatchesDiagramType`
+  (`tests/test_main.cpp`) asserting the DeploymentDiagram default is
+  `deployment_diagram.uml`.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.36s).
+
+**What remains**
+- All Section 1 acceptance criteria and implementation tasks are now checked.
+- Remaining acceptance-criteria boxes across Sections 2–9 and the Section 10
+  Phase ordering checkboxes. (A full Deployment-diagram UI — palette,
+  components, New Diagram picker entry — is not requested by any PRD task; only
+  the default-filename criterion applied to this enumerator.)
+
 ## 2026-06-18 — Verify graceful inaccessible/deleted-path save criterion (Section 1)
 
 **What changed**
