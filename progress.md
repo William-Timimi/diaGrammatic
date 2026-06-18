@@ -5115,3 +5115,34 @@
   timestamp; user can select a previous message; revert-to-message restores the
   workspace, updates the canvas/document state, and logs a new action. Sections 7,
   8, and 9 also have remaining unchecked items.
+
+## 2026-06-18 — Verify each chat message/action has a timestamp (Section 6)
+
+**What changed**
+- Backed Section 6's acceptance criterion "Each chat message/action has a
+  timestamp." No production code changed: both timeline models already carry a
+  `QDateTime timestamp` and stamp the current time in their factories —
+  `ChatMessage` (`src/widgets/ChatMessage.h:42`, `user()/ai()/system()`) and
+  `ActionLogMessage` (`src/widgets/ActionLogMessage.h:56`, the per-action
+  factories). `ChatPanel::addChatMessage()`/`addActionLog()`
+  (`src/widgets/ChatPanel.cpp:124,145`) render each entry's `formattedTime()`
+  ("HH:mm") as a `· HH:mm` suffix on the heading/activity line, included in both
+  the rich-text display and the plain text exposed via `messageTextAt()`.
+- Confirmed the criterion is already pinned by tests in `tests/test_main.cpp`:
+  the panel-level `TestChatPanel::timelineShowsAllSendersAndActionWithTimestamps()`
+  asserts a rendered timestamp ("09:01".."09:04") on user, action, AI, and system
+  entries; plus model-level tests for both types (`formattedTimeIs24Hour`,
+  `formattedTimeEmptyWhenInvalid`, default-timestamp-stamped). No new test was
+  needed — coverage already targets this exact criterion.
+- Checked off the criterion in PRD.md (Section 6 Acceptance Criteria).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs on PATH): build succeeded, `1/1 Test #1: uml_tests ... Passed`,
+  100% passed (3.20s).
+
+**What remains (Section 6)**
+- Remaining unchecked acceptance criteria: user can select a previous chat
+  message; revert-to-message restores the workspace, updates the canvas/document
+  state, and logs a new action. Sections 7, 8, and 9 also have remaining unchecked
+  items.

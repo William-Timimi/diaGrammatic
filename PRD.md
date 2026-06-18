@@ -591,7 +591,7 @@ The chat should include important user actions such as:
 * [x] User messages appear in the chat.
 * [x] AI messages appear in the chat.
 * [x] User actions are logged in the chat.
-* [ ] Each chat message/action has a timestamp.
+* [x] Each chat message/action has a timestamp.
 * [ ] User can select a previous chat message.
 * [ ] User can revert the workspace to the state immediately after the selected message.
 * [ ] Reverting updates the canvas and document state.
