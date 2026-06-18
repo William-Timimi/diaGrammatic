@@ -1,5 +1,38 @@
 # Progress Log
 
+## 2026-06-18 — Verify tech-stack-diagram default filename criterion (Section 1)
+
+**What changed**
+- No code change. This task ticks the next *implementable* unchecked Section 1
+  acceptance criterion, "New tech stack diagrams suggest `tech_stack_diagram.uml`
+  by default." (The criterion immediately above it, the deployment diagram, is
+  skipped because there is no `DiagramType::DeploymentDiagram` enumerator — adding
+  a whole new diagram type is out of scope for a small verification task and the
+  PRD has no implementation tasks for it.) The tech-stack behavior is already in
+  place: `DiagramType::TechStackDiagram` exists (`src/DiagramType.h:35-36`) and
+  `DiagramSerializer::defaultFileName(DiagramType::TechStackDiagram)` returns
+  `tech_stack_diagram.uml` (`src/serialization/DiagramSerializer.cpp:114`), wired
+  into `MainWindow::saveAsDiagram()` (de-duplicated via `nextAvailableFileName`)
+  when the canvas has no path yet. The mapping is pinned by
+  `TestSerializer::defaultFileNameMatchesDiagramType`
+  (`tests/test_main.cpp:498-499`, `QCOMPARE`s the TechStackDiagram default against
+  `"tech_stack_diagram.uml"`).
+- Checked off "New tech stack diagrams suggest `tech_stack_diagram.uml` by
+  default" in PRD.md (Section 1 Acceptance Criteria).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.60s).
+
+**What remains**
+- The deployment-diagram default filename criterion stays unchecked until a
+  `DeploymentDiagram` type is added. The remaining Section 1 acceptance criteria
+  (numbering, save-dialog skipping) are still unchecked though implemented and
+  tested.
+- Remaining acceptance-criteria boxes across Sections 3–9 and the Section 10
+  Phase ordering checkboxes.
+
 ## 2026-06-18 — Verify component-diagram default filename criterion (Section 1)
 
 **What changed**
