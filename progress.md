@@ -4985,3 +4985,34 @@
 - Section 5 is fully complete. Sections 1 (numbered filenames / save-without-
   dialog acceptance items), 6, 7, 8, and 9 still have unchecked acceptance
   criteria; the Phase 1–8 checklist in Section 10 also has remaining items.
+
+## 2026-06-18 — Verify the chat window appears at the bottom of the screen (Section 6)
+
+**What changed**
+- Backed Section 6's acceptance criterion "Chat window appears at the bottom of
+  the screen." No production code changed: `MainWindow::setupEditorPage()`
+  (`src/MainWindow.cpp`) already builds the editor page with a `QVBoxLayout` that
+  adds the diagram tab widget, then the tool-selection `ToolBar`, then the
+  `ChatPanel` last — pinning the chat panel to the very bottom of the workspace
+  (`m_chatPanel = new ChatPanel(m_editorPage); layout->addWidget(m_tabWidget);
+  layout->addWidget(m_toolBar); layout->addWidget(m_chatPanel);`).
+- Added a focused regression test `TestChatPanel::chatPanelIsPinnedToBottomOf
+  EditorPage()` in `tests/test_main.cpp`. It constructs a real `MainWindow`
+  (with `QStandardPaths` test mode enabled around construction so the startup
+  settings load stays hermetic), finds the `ChatPanel`, and asserts the observable
+  structure: the panel lives in the editor page's vertical `QVBoxLayout` and is its
+  final (bottom-most) item (`layout->indexOf(chat) == layout->count() - 1`).
+  Added `#include <QVBoxLayout>` to the test file.
+- Checked off the criterion in PRD.md (Section 6 Acceptance Criteria).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs on PATH): build succeeded, `1/1 Test #1: uml_tests ... Passed`,
+  100% passed (3.58s).
+
+**What remains (Section 6)**
+- Remaining unchecked acceptance criteria: user can type/send messages; user and
+  AI messages appear in the chat; each message/action has a timestamp; user can
+  select a previous message; revert-to-message restores the workspace, updates the
+  canvas/document state, and logs a new action. Sections 7, 8, and 9 also have
+  remaining unchecked items.

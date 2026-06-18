@@ -75,6 +75,7 @@
 #include <QSet>
 #include <QCheckBox>
 #include <QLabel>
+#include <QVBoxLayout>
 #include <QTest>
 
 // ===========================================================================
@@ -4477,6 +4478,40 @@ private slots:
         QVERIFY(panel.messageTextAt(3).contains("System"));
         QVERIFY(panel.messageTextAt(3).contains("provider not configured"));
         QVERIFY(panel.messageTextAt(3).contains("09:04"));
+    }
+
+    // Section 6 acceptance criterion: "Chat window appears at the bottom of the
+    // screen." MainWindow::setupEditorPage() stacks the diagram tabs, then the
+    // tool-selection ToolBar, then the ChatPanel in the editor page's vertical
+    // layout, pinning the chat panel to the very bottom of the workspace. Assert
+    // that observable structure end-to-end on a real MainWindow: the ChatPanel
+    // lives in the editor page's top-to-bottom layout and is its final (bottom-
+    // most) item.
+    void chatPanelIsPinnedToBottomOfEditorPage() {
+        // Keep MainWindow's startup settings load hermetic: route the OS-specific
+        // settings file into the test-mode config location rather than the real
+        // user profile.
+        const bool prevTestMode = QStandardPaths::isTestModeEnabled();
+        QStandardPaths::setTestModeEnabled(true);
+        {
+            MainWindow window;
+
+            ChatPanel* chat = window.findChild<ChatPanel*>();
+            QVERIFY(chat != nullptr);
+
+            // The chat panel's parent is the editor page, whose vertical layout
+            // stacks tabs / toolbar / chat panel from top to bottom.
+            QWidget* editorPage = qobject_cast<QWidget*>(chat->parentWidget());
+            QVERIFY(editorPage != nullptr);
+            QVBoxLayout* layout = qobject_cast<QVBoxLayout*>(editorPage->layout());
+            QVERIFY(layout != nullptr);
+
+            const int idx = layout->indexOf(chat);
+            QVERIFY(idx >= 0);
+            // Bottom-most: the chat panel is the last item in the layout.
+            QCOMPARE(idx, layout->count() - 1);
+        }
+        QStandardPaths::setTestModeEnabled(prevTestMode);
     }
 };
 

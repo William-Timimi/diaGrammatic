@@ -584,7 +584,7 @@ The chat should include important user actions such as:
 
 ## Acceptance Criteria
 
-* [ ] Chat window appears at the bottom of the screen.
+* [x] Chat window appears at the bottom of the screen.
 * [x] Chat window can be minimised.
 * [x] Chat window can be expanded.
 * [ ] User can type and send messages.
