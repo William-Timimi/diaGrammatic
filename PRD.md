@@ -364,7 +364,7 @@ Suggested manifest:
 
 * [x] A tech stack diagram page can be created/opened.
 * [x] The page has no connection/edge tools.
-* [ ] The left toolbar is grouped into technology sections.
+* [x] The left toolbar is grouped into technology sections.
 * [x] Each technology has a checkbox.
 * [x] Selecting a technology adds its logo to the canvas.
 * [x] Deselecting a technology removes or hides its logo from the canvas.

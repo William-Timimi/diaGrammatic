@@ -1,5 +1,41 @@
 # Progress Log
 
+## 2026-06-18 — Verify left toolbar is grouped into technology sections (Section 3)
+
+**What changed**
+- No code change. This ticks the next unchecked Section 3 acceptance criterion,
+  "The left toolbar is grouped into technology sections." The behavior is already
+  in place: `ComponentPalette::updateTechStack()`
+  (`src/widgets/ComponentPalette.cpp:200-254`) iterates
+  `m_techManifest.categories()` and, for each category, adds one bold section-header
+  `QLabel` followed by a `QCheckBox` per technology
+  (`m_techManifest.entriesInCategory(category)`). The catalogue is therefore broken
+  into the PRD's technology sections (Frontend, Backend, Mobile, … as defined in
+  `assets/tech_manifest.json`), each with its technologies grouped beneath it.
+- Checked off "The left toolbar is grouped into technology sections" in PRD.md
+  (Section 3 Acceptance Criteria).
+
+**Tests/checks run**
+- The grouping is pinned by
+  `TestComponentPalette::techStackPaletteHasGroupedCheckboxesAndNoConnections`
+  (`tests/test_main.cpp:1030-1069`), which asserts the tech stack palette has more
+  than one `QLabel` (i.e. multiple section headers) plus technology checkboxes, and
+  that ticking/unticking a box drives `selectedTechnologies()`/`technologyToggled`.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (2.98s).
+- Confirmed the grouping test is genuinely exercised (not `QSKIP`ped) by running
+  `uml_tests.exe` from `build_app/`: `PASS :
+  TestComponentPalette::techStackPaletteHasGroupedCheckboxesAndNoConnections()`
+  with `0 skipped`. The manifest (`assets/tech_manifest.json`) resolves via
+  `TechManifest::loadShipped()`'s `../assets/...` search path from the build dir.
+
+**What remains**
+- Section 3 acceptance criteria still unchecked: "Logo assets are stored locally"
+  and "A technology manifest maps categories, names, IDs, and logo paths."
+- Remaining acceptance-criteria boxes across Sections 4–9 and the Section 10 Phase
+  ordering checkboxes.
+
 ## 2026-06-18 — Tech stack page has no connection/edge tools (Section 3)
 
 **What changed**
