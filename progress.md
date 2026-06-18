@@ -6117,3 +6117,34 @@ build succeeded, ctest `uml_tests` passed (1/1, 100%, 3.06s).
 plus Phase 6 structured-AI and Phase 7 snapshot/revert tracking boxes — their
 detailed feature sections are already complete; these are catch-up ticks to verify
 next.
+
+---
+
+## 2026-06-18 — Verify and check off "Parse structured JSON responses" (PRD Phase 6)
+
+**What changed:** Verified structured-JSON parsing is fully implemented; checked
+off the lagging tracking box in PRD.md Section 10, Phase 6. No source changes —
+the detailed Section 7 (whose "Add JSON parsing and validation" task and
+"validates AI JSON before applying" / "Invalid JSON is shown as an error"
+criteria are complete) already covers this; the implementation-order box lagged.
+
+**Verification:**
+- Parser: `src/ai/StructuredAiResponseParser.{h,cpp}` exposes
+  `parse(raw, *out, *error)` → produces a `StructuredAiResponse` (message,
+  operations, warnings, summary). It strips a single leading/trailing Markdown
+  ```json fence, and returns false with a human-readable error (never crashes)
+  for empty input, invalid JSON, a non-object root, a non-array "operations",
+  non-object elements, empty/unsupported operation "type", or a missing
+  required "path"/"content".
+- Tests: `TestStructuredAiResponseParser` (tests/test_main.cpp ~3305) covers a
+  valid parse, fenced-JSON stripping, invalid JSON, non-object/array roots, and
+  the operation validation failures; `TestStructuredAiPipeline` (~3761) exercises
+  the receive→parse→validate flow including invalid-response handling.
+
+**Tests/checks run:** `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0 on PATH) —
+build succeeded, ctest `uml_tests` passed (1/1, 100%, 4.37s).
+
+**What remains (PRD Phase 6):** "Apply safe file/workspace operations" and
+"Log AI changes" tracking boxes still unchecked, plus Phase 7 snapshot/revert
+tracking boxes — their detailed feature sections are already complete; these are
+catch-up ticks to verify next.

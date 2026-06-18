@@ -937,7 +937,7 @@ Claude should work through these in small commits.
 ## Phase 6: Structured AI Changes
 
 * [x] Add structured AI system prompt.
-* [ ] Parse structured JSON responses.
+* [x] Parse structured JSON responses.
 * [ ] Apply safe file/workspace operations.
 * [x] Display user-facing messages correctly.
 * [ ] Log AI changes.
