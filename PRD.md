@@ -709,7 +709,7 @@ Rules:
 * [x] The chat displays the `message` field.
 * [x] The app does not display raw patch content as the main chat response unless requested.
 * [x] The app can apply `replace_file` operations.
-* [ ] The app can apply `create_file` operations.
+* [x] The app can apply `create_file` operations.
 * [x] The app can apply `delete_file` operations.
 * [x] The app can apply `patch_file` operations.
 * [x] The app can apply `update_workspace_document` operations.

@@ -5388,3 +5388,11 @@
 **Tests/checks run:** `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0 on PATH) — full build succeeded; ctest suite `uml_tests` passed (100%, 0 failures, 3.32s).
 
 **What remains:** Section 7 still has unchecked acceptance criteria (apply replace_file/create_file operations, failed operations reported clearly, snapshots before/after AI changes) plus the matching implementation-order items; Sections 8 and 9 also have remaining unchecked criteria. These appear largely implemented and should be verified/checked off one at a time.
+
+## 2026-06-18 — Verify the app can apply create_file operations (PRD Section 7)
+
+**What changed:** Checked off the Section 7 acceptance criterion "The app can apply `create_file` operations." No code change was required — the behavior is already implemented in `AiOperationApplier::applyOne` (src/ai/AiOperationApplier.cpp:251-290): `create_file` resolves a safe relative path, refuses to overwrite an existing file or target a directory, creates any missing parent directories inside the workspace, then writes `op.content` (UTF-8) to a brand-new file (`QIODevice::NewOnly`). It is exercised by `TestAiOperationApplier::createFileWritesNewFile`, `createFileMakesMissingParentDirectories`, and `createFileFailsWhenTargetExists` (tests/test_main.cpp:3453-3497).
+
+**Tests/checks run:** `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0 on PATH) — full build succeeded; ctest suite `uml_tests` passed (100%, 0 failures, 3.55s).
+
+**What remains (Section 7):** "Failed operations are reported clearly" and "Workspace snapshots are created before or after AI changes" are still unchecked (both appear largely implemented and should be verified/checked off one at a time). Sections 8 and 9 also have remaining unchecked criteria.
