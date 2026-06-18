@@ -5309,3 +5309,38 @@
   apply `replace_file`/`create_file`; failed operations reported clearly;
   snapshots created before/after AI changes. Sections 8 and 9 also have remaining
   unchecked items.
+
+---
+
+## Section 7 — AI responses are requested as structured JSON
+
+**What changed**
+- Requested a structured JSON reply at the transport level (PRD Section 7: "AI
+  responses are requested as structured JSON"), in addition to the system prompt's
+  instruction wired previously. Providers with a native JSON mode now use it:
+  - `OpenAiClient::buildRequestBody` adds `"response_format": {"type":
+    "json_object"}` (OpenAI JSON mode) (`src/ai/OpenAiClient.cpp`).
+  - `OllamaAiClient::buildRequestBody` adds `"format": "json"` (Ollama JSON mode)
+    (`src/ai/OllamaAiClient.cpp`).
+  - Claude has no request-level JSON flag, so it continues to rely on the
+    structured-response system prompt (unchanged).
+- These constrain the model's reply to valid JSON, giving the downstream
+  `StructuredAiResponseParser` well-formed input to validate.
+- Updated the header docs (`OpenAiClient.h`, `OllamaAiClient.h`) — wire-format
+  comment and `buildRequestBody` docs now list the new field.
+- Checked off the Section 7 acceptance criterion "AI responses are requested as
+  structured JSON" in PRD.md.
+
+**Tests/checks run**
+- Extended the existing `buildRequestBodyShape()` tests in `TestOpenAiClient` and
+  `TestOllamaAiClient` (`tests/test_main.cpp`) to assert the new fields are present
+  with the expected values.
+- Built and ran the full suite via `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0,
+  both kit `bin` dirs on PATH): build succeeded, `1/1 Test #1: uml_tests ...
+  Passed`, 100% passed (3.50s).
+
+**What remains (Section 7)**
+- Unchecked acceptance criteria: validate AI JSON before applying; invalid JSON
+  shown as error without crashing; apply `replace_file`/`create_file`; failed
+  operations reported clearly; snapshots created before/after AI changes. Sections
+  8 and 9 also have remaining unchecked items.

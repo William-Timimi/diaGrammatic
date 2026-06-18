@@ -36,6 +36,16 @@ QByteArray OpenAiClient::buildRequestBody(const AiRequest& request,
     QJsonObject root;
     root.insert("model", model);
     root.insert("max_tokens", maxTokens);
+    // Request a structured JSON reply at the transport level (PRD Section 7: "AI
+    // responses are requested as structured JSON"), in addition to the system
+    // prompt's instruction. OpenAI's JSON mode guarantees the reply is a valid
+    // JSON object, so the StructuredAiResponseParser downstream has well-formed
+    // input to validate.
+    {
+        QJsonObject responseFormat;
+        responseFormat.insert("type", QStringLiteral("json_object"));
+        root.insert("response_format", responseFormat);
+    }
 
     QJsonArray messages;
 

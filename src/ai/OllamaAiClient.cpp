@@ -43,6 +43,12 @@ QByteArray OllamaAiClient::buildRequestBody(const AiRequest& request,
     // Request a single, non-streamed JSON object so sendMessage() can read the
     // whole reply at once.
     root.insert("stream", false);
+    // Request a structured JSON reply at the transport level (PRD Section 7: "AI
+    // responses are requested as structured JSON"), in addition to the system
+    // prompt's instruction. Ollama's "format":"json" constrains the model's reply
+    // to valid JSON so the StructuredAiResponseParser downstream has well-formed
+    // input to validate.
+    root.insert("format", QStringLiteral("json"));
 
     QJsonArray messages;
 

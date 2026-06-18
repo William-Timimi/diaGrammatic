@@ -13,7 +13,8 @@
  *
  *   POST <baseUrl>/api/chat
  *   headers: content-type: application/json
- *   body:    { "model", "messages":[{role,content}], "stream": false }
+ *   body:    { "model", "messages":[{role,content}], "stream": false,
+ *              "format": "json" }
  *
  * The rest of the app NEVER constructs this request itself — it builds an
  * `AiRequest` and calls `sendMessage()`. Ollama exposes a simple REST API, so
@@ -82,7 +83,9 @@ public:
 
     // Build the JSON request body for the Ollama chat API from a generic
     // AiRequest. The body always carries "model", a "messages" array of
-    // {role, content} objects, and "stream": false. When the request's
+    // {role, content} objects, "stream": false, and "format": "json" (Ollama's
+    // JSON mode, so the reply is constrained to valid JSON — PRD Section 7). When
+    // the request's
     // systemPrompt and/or workspaceContext/selectedDocumentContext are non-empty
     // they are combined (newline-separated, in that order) into a leading
     // {role:"system"} message; if all three are empty no system message is

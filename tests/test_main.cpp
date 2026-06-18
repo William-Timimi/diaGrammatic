@@ -4038,6 +4038,11 @@ private slots:
         QCOMPARE(root.value("model").toString(), QStringLiteral("gpt-4o"));
         QCOMPARE(root.value("max_tokens").toInt(), 4096);
 
+        // Structured JSON is requested at the transport level (PRD Section 7):
+        // OpenAI JSON mode via response_format: {"type":"json_object"}.
+        QCOMPARE(root.value("response_format").toObject().value("type").toString(),
+                 QStringLiteral("json_object"));
+
         // OpenAI folds the system prompt + context into a leading system message
         // (no top-level "system" field).
         QVERIFY(!root.contains("system"));
@@ -4159,6 +4164,9 @@ private slots:
         QCOMPARE(root.value("model").toString(), QStringLiteral("llama3"));
         // Always non-streamed so the reply arrives as one JSON object.
         QCOMPARE(root.value("stream").toBool(), false);
+        // Structured JSON is requested at the transport level (PRD Section 7):
+        // Ollama JSON mode via "format":"json".
+        QCOMPARE(root.value("format").toString(), QStringLiteral("json"));
 
         // Ollama folds the system prompt + context into a leading system message
         // (no top-level "system" field).

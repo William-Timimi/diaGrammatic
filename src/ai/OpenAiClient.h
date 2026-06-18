@@ -13,7 +13,8 @@
  *
  *   POST https://api.openai.com/v1/chat/completions
  *   headers: Authorization: Bearer <token>, content-type: application/json
- *   body:    { "model", "max_tokens", "messages":[{role,content}] }
+ *   body:    { "model", "max_tokens", "response_format":{"type":"json_object"},
+ *              "messages":[{role,content}] }
  *
  * The rest of the app NEVER constructs this request itself — it builds an
  * `AiRequest` and calls `sendMessage()`. There is no first-party OpenAI C++ SDK,
@@ -82,8 +83,10 @@ public:
     // -----------------------------------------------------------------------
 
     // Build the JSON request body for the OpenAI Chat Completions API from a
-    // generic AiRequest. The body always carries "model" and "max_tokens" and a
-    // "messages" array of {role, content} objects. When the request's
+    // generic AiRequest. The body always carries "model", "max_tokens", a
+    // "response_format" of {"type":"json_object"} (OpenAI JSON mode, so the reply
+    // is a valid JSON object — PRD Section 7), and a "messages" array of
+    // {role, content} objects. When the request's
     // systemPrompt and/or workspaceContext/selectedDocumentContext are non-empty
     // they are combined (newline-separated, in that order) into a leading
     // {role:"system"} message; if all three are empty no system message is
