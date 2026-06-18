@@ -1,5 +1,40 @@
 # Progress Log
 
+## 2026-06-18 — Preserve raw UML output mode (Section 9)
+
+**What changed**
+- Added `PromptGenerator::rawUml(canvas, preset)` (declared in
+  `src/prompt/PromptGenerator.h`, implemented in the `.cpp`). It is the named,
+  mode-explicit entry point for the Section 9 `raw_uml` prompt mode: it returns
+  the app's original structured Markdown prompt produced by `generate()`,
+  unchanged, by delegating to `generate(canvas, preset)` (single source of truth).
+  This preserves the existing raw UML output behavior as a first-class mode
+  alongside the new natural-language generators, so that when the prompt mode
+  setting (`Settings.prompt.mode`, valid values `natural_language` / `raw_uml`)
+  is `raw_uml`, the dispatch task can route to `rawUml()` and get the original
+  output verbatim. No change to `generate()` or any existing behavior.
+- Documented the new function in the header.
+
+**Tests/checks run**
+- Added two cases to `TestPromptGenerator` in `tests/test_main.cpp`:
+  `rawUmlModePreservesStructuredOutput` (asserts `rawUml()` equals `generate()`
+  for the same preset and still emits the structured Markdown markers
+  `# Class Diagram`, `## Overview`, `## Relationships`,
+  `## Detailed Specifications`) and `rawUmlModeRespectsPreset` (different presets
+  yield different documents, so the preset selection is preserved, not collapsed).
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.27s).
+- Checked off "Preserve raw UML output mode" in PRD.md (Section 9 Implementation
+  Tasks) and the mirrored "Preserve raw UML mode" in Phase 8.
+
+**What remains (Section 9)**
+- Still unchecked: the Section 9 "Add tests or manual verification notes" task,
+  and the Section 9 / Phase 8 acceptance-criteria items that depend on the
+  whole-document natural-language generation + settings-driven mode dispatch
+  ("Implement natural language generation from UML" in Phase 8).
+- Remaining PRD sections 4–8 acceptance criteria.
+
 ## 2026-06-18 — Natural language prompt generation for tech stack diagrams (Section 9)
 
 **What changed**

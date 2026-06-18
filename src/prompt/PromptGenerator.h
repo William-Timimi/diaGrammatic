@@ -72,6 +72,16 @@ public:
     //    from()/to() is this component (each rendered "from -> to").
     static QString generate(DiagramCanvas* canvas, PromptPreset preset);
 
+    // Raw UML output mode (Section 9 "raw_uml" prompt mode). Returns the existing
+    // structured Markdown prompt produced by generate() above, UNCHANGED. This is
+    // the output the app uses when the prompt-generation setting is
+    // PromptMode::RawUml (Settings: prompt.mode == "raw_uml"), i.e. the app's
+    // original prompt behavior preserved alongside the new natural-language
+    // generators. Functionally equivalent to generate(canvas, preset); provided as
+    // a named, mode-explicit entry point so callers can request raw UML output by
+    // intent (and so the mode is preserved if generate()'s role ever changes).
+    static QString rawUml(DiagramCanvas* canvas, PromptPreset preset);
+
     // Natural-language description of a single UML class (Section 9 "natural_language"
     // prompt mode). Renders the CLASS ITSELF as a readable English sentence rather
     // than as PlantUML/Markdown; fields, methods, parameters, return types and

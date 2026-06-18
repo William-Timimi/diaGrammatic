@@ -17,6 +17,12 @@ QString PromptGenerator::generate(DiagramCanvas* canvas, PromptPreset preset) {
     }
 }
 
+QString PromptGenerator::rawUml(DiagramCanvas* canvas, PromptPreset preset) {
+    // The raw UML mode is the app's original structured prompt output, preserved
+    // verbatim. Delegating keeps a single source of truth for that behavior.
+    return generate(canvas, preset);
+}
+
 QString PromptGenerator::generateOverviewFirst(DiagramCanvas* canvas) {
     QString prompt;
     prompt += "# " + getDiagramTypeName(canvas->diagramType()) + "\n\n";

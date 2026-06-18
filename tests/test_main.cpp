@@ -4524,6 +4524,32 @@ private slots:
                      {{"React", ""}, {"", "ignored"}}),
                  QString("The tech stack diagram includes React."));
     }
+
+    // Section 9 "Preserve raw UML output mode": rawUml() must return the app's
+    // original structured prompt output unchanged (it is the output used when the
+    // prompt.mode setting is "raw_uml"). Pin that it equals generate() for the
+    // same preset and still emits the structured Markdown markers.
+    void rawUmlModePreservesStructuredOutput() {
+        DiagramCanvas canvas(DiagramType::ClassDiagram);
+        const QString raw = PromptGenerator::rawUml(&canvas, PromptPreset::OverviewFirst);
+        QCOMPARE(raw, PromptGenerator::generate(&canvas, PromptPreset::OverviewFirst));
+        QVERIFY(raw.contains("# Class Diagram"));
+        QVERIFY(raw.contains("## Overview"));
+        QVERIFY(raw.contains("## Relationships"));
+        QVERIFY(raw.contains("## Detailed Specifications"));
+    }
+
+    // The preset still selects the layout in raw UML mode (it is preserved, not
+    // collapsed to a single fixed layout): a different preset yields a different
+    // structured document.
+    void rawUmlModeRespectsPreset() {
+        DiagramCanvas canvas(DiagramType::ClassDiagram);
+        const QString overview = PromptGenerator::rawUml(&canvas, PromptPreset::OverviewFirst);
+        const QString names = PromptGenerator::rawUml(&canvas, PromptPreset::NamesFirst);
+        QVERIFY(overview.contains("## Detailed Specifications"));
+        QVERIFY(names.contains("## Full Details"));
+        QVERIFY(overview != names);
+    }
 };
 
 // ===========================================================================
