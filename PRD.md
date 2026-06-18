@@ -902,7 +902,7 @@ Claude should work through these in small commits.
 
 ## Phase 2: Settings
 
-* [ ] Add OS-specific settings path.
+* [x] Add OS-specific settings path.
 * [ ] Add settings schema.
 * [ ] Load settings on startup.
 * [ ] Save settings on change.

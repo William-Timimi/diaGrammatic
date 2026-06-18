@@ -5706,3 +5706,31 @@ still has stale unchecked boxes that duplicate already-completed work in Section
 - **What remains:** Phase 1 of Section 10 is now fully checked. Phases 2, 3, 5, 6,
   7 still have stale unchecked boxes that duplicate completed Section 1–9 work, to
   be verified and ticked one at a time.
+
+---
+
+## Phase 2 (Suggested Implementation Order): Add OS-specific settings path — verified & checked off
+
+**What changed:** Ticked the "Add OS-specific settings path" checkbox in PRD.md
+Section 10, Phase 2. No code change was needed — the work was already implemented
+and tested under Section 4 (whose acceptance criteria and implementation tasks are
+all complete); only the summary checklist in the implementation-order section was
+out of date.
+
+**Verification:**
+- `src/Settings.h` / `src/Settings.cpp`: `Settings::filePath()` resolves the
+  settings file via `QStandardPaths::AppConfigLocation` (keyed off the org/app
+  names set in `main()`), returning `<app-config>/settings.json` with '/' separators
+  and a bare `settings.json` fallback. `Settings::directoryPath()` returns its parent.
+- `tests/test_main.cpp::filePathIsOsSpecificAndNamedSettingsJson` asserts the path
+  is non-empty, ends in `/settings.json`, uses no backslashes, matches the
+  AppConfigLocation root, and is not created merely by resolving it.
+
+**Tests run:** `mingw32-make test` — build succeeded, full suite passed
+(1/1 ctest target, all cases, 3.5s).
+
+**What remains:** Other Phase 2 implementation-order checkboxes (settings schema,
+load on startup, save on change, AI settings section) are likewise complete under
+Section 4 but still unticked in the summary; plus the remaining summary checkboxes
+in Phases 3, 5, 6, and 7. These are bookkeeping-only — the underlying feature
+sections are already checked.
