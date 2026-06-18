@@ -4640,3 +4640,30 @@
   base URL and model can be saved; tokens are not printed directly in logs. The
   underlying save/load logic is implemented and tested — these remaining items
   are verification/check-off tasks.
+
+## 2026-06-18 — Verify the ChatGPT/OpenAI token can be saved (Section 4)
+
+**What changed**
+- Backed Section 4's acceptance criterion "ChatGPT/OpenAI token can be saved."
+  The save/load path is already implemented (SettingsDialog collects the OpenAI
+  token into `Settings::ai.openAiApiToken` and persists it via
+  `Settings::save()`).
+- Added `TestSettingsDialog::openAiTokenCanBeSaved()` to `tests/test_main.cpp`,
+  mirroring the existing `claudeTokenCanBeSaved()` test. It locates the actual
+  OpenAI token QLineEdit by its placeholder text ("OpenAI API token") and types
+  into it as a user would, then collects via `currentSettings()`, saves to a
+  temp file, reloads, and asserts the typed token survived the round trip.
+- No production code changed — this was a verification/check-off task.
+- Checked off "ChatGPT/OpenAI token can be saved" in PRD.md (Section 4
+  Acceptance Criteria).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs on PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.37s).
+
+**What remains (Section 4)**
+- Next unchecked acceptance criteria: Ollama base URL and model can be saved;
+  tokens are not printed directly in logs. The underlying save/load logic is
+  implemented and tested — these remaining items are verification/check-off
+  tasks.

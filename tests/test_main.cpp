@@ -2885,6 +2885,43 @@ private slots:
                  QStringLiteral("sk-ant-typed-secret"));
     }
 
+    // Backs Section 4's "ChatGPT/OpenAI token can be saved." Drives the actual
+    // OpenAI token line edit (located by its placeholder, as a user would type
+    // into it) rather than going through setSettings(), then collects, persists,
+    // and reloads from disk to confirm the typed token survived the round trip.
+    void openAiTokenCanBeSaved() {
+        QTemporaryDir tmp;
+        QVERIFY(tmp.isValid());
+        const QString path = tmp.path() + "/settings.json";
+
+        SettingsDialog dlg{Settings{}};
+
+        // Find the OpenAI token field by its placeholder text and type into it.
+        QLineEdit* openAiEdit = nullptr;
+        for (QLineEdit* e : dlg.findChildren<QLineEdit*>()) {
+            if (e->placeholderText() == QStringLiteral("OpenAI API token")) {
+                openAiEdit = e;
+                break;
+            }
+        }
+        QVERIFY2(openAiEdit, "OpenAI API token field not found");
+        openAiEdit->setText(QStringLiteral("sk-openai-typed-secret"));
+
+        // Collect-then-save, exactly as onAccept() does.
+        Settings collected = dlg.currentSettings();
+        QCOMPARE(collected.ai.openAiApiToken,
+                 QStringLiteral("sk-openai-typed-secret"));
+        QString error = "preset";
+        QVERIFY2(collected.save(path, &error), qPrintable(error));
+        QVERIFY(error.isEmpty());
+
+        // Reload from disk: the typed OpenAI token must have been persisted.
+        Settings reloaded = Settings::load(path, &error);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        QCOMPARE(reloaded.ai.openAiApiToken,
+                 QStringLiteral("sk-openai-typed-secret"));
+    }
+
     // Backs Section 4's "the app saves settings when changed": the dialog's OK
     // handler collects currentSettings() and persists it via Settings::save().
     // Here we drive that exact data path (minus the hardcoded OS path) -- start
