@@ -4892,3 +4892,33 @@
   tokens never displayed in error messages; AI interface testable independently
   of the UI. Implementations and tests already exist — these are
   verification/check-off tasks. Sections 6–9 also have remaining unchecked items.
+
+## 2026-06-18 — Verify API errors are shown to the user without crashing (Section 5)
+
+**What changed**
+- Backed Section 5's acceptance criterion "API errors are shown to the user
+  without crashing the app." No production code changed: the chat submit handler
+  `MainWindow::onChatMessageSubmitted()` (`src/MainWindow.cpp`) already handles the
+  failure path cleanly — after `client->sendMessage(request)`, it checks
+  `response.hasError()` and, when true, posts the UI-safe `response.error.message`
+  as a system chat message (`ChatMessage::system("AI error: " + ...)`) and returns
+  early. The call cannot throw (every provider's synchronous `sendMessage()`
+  returns a non-throwing `AiResponse::failure(...)` on transport/API errors), and
+  the not-configured/`none` and invalid-JSON paths are likewise surfaced as system
+  messages rather than crashing.
+- The error-surfacing contract is already covered by the per-provider parser tests
+  in `tests/test_main.cpp` (`parseHttpResponseApiErrorIsSurfaced` /
+  `parseHttpResponseTransportErrorFallsBack` for Claude/OpenAI/Ollama) and the
+  factory/disabled-client tests. Verified rather than adding a redundant test.
+- Checked off the criterion in PRD.md (Section 5 Acceptance Criteria).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs on PATH): build succeeded, `1/1 Test #1: uml_tests ... Passed`,
+  100% passed (3.51s).
+
+**What remains (Section 5)**
+- Next unchecked acceptance criteria: full tokens never displayed in error
+  messages; AI interface testable independently of the UI. Implementations and
+  tests already exist — these are verification/check-off tasks. Sections 6–9 also
+  have remaining unchecked items.

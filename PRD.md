@@ -532,7 +532,7 @@ AiResponse
 * [x] OpenAI/ChatGPT is implemented behind the interface.
 * [x] Ollama is implemented behind the interface.
 * [x] If AI provider is `none`, attempts to send messages fail gracefully.
-* [ ] API errors are shown to the user without crashing the app.
+* [x] API errors are shown to the user without crashing the app.
 * [ ] Full API tokens are never displayed in error messages.
 * [ ] The AI interface can be tested independently from the UI.
 
