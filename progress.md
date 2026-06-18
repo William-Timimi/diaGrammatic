@@ -5782,3 +5782,31 @@ already checked.
 **Checks run:** `mingw32-make test` — build succeeded, all tests passed (1/1 ctest target, 0 failures, ~3.2s).
 
 **What remains (PRD Phase 2):** "Save settings on change" and "Add AI settings section".
+
+---
+
+## 2026-06-18 — Verify and check off "Save settings on change" (PRD Phase 2)
+
+**What changed:** Verified the "Save settings on change" task is already implemented; checked it off in PRD.md Section 10, Phase 2. No source changes needed.
+
+**Verification:**
+- `Settings::save()` (declared/documented in `src/Settings.h`, implemented in
+  `src/Settings.cpp`) persists the in-memory model to the OS-specific
+  `settings.json`, creating the parent folder and writing atomically; returns
+  false with an `error` message (never containing tokens) on failure.
+- The settings UI saves on change: `SettingsDialog::onAccept()`
+  (`src/widgets/SettingsDialog.cpp:124`) collects `currentSettings()` and calls
+  `Settings::save()`; on success it stores the model and accepts, on failure it
+  warns and keeps the dialog open so edits are not lost.
+- `MainWindow::showSettingsDialog()` (`src/MainWindow.cpp:820`) wires this up:
+  loads (or creates) the current settings, opens the dialog (which persists on
+  OK), then re-applies the prompt mode without a restart.
+
+**Tests run:** `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0 on PATH) — build
+succeeded, ctest `uml_tests` passed (100%, 0 failed, 2.65s). Coverage includes
+`TestSettings::saveWritesFileCreatingMissingFoldersAndRoundTrips`,
+`saveOverwritesExistingFile`, `saveToInaccessiblePathReturnsFalseWithError`, and
+`TestSettingsDialog` cases that change fields, save, and reload from disk
+(explicitly "Backs Section 4's 'the app saves settings when changed'").
+
+**What remains (PRD Phase 2):** "Add AI settings section".

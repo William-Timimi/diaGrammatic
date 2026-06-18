@@ -905,7 +905,7 @@ Claude should work through these in small commits.
 * [x] Add OS-specific settings path.
 * [x] Add settings schema.
 * [x] Load settings on startup.
-* [ ] Save settings on change.
+* [x] Save settings on change.
 * [ ] Add AI settings section.
 
 ## Phase 3: Tech Stack Diagrams
