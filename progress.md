@@ -1,5 +1,40 @@
 # Progress Log
 
+## 2026-06-18 — Verify methods are described in natural language (Section 9)
+
+**What changed**
+- No code change. This ticks the next unchecked Section 9 acceptance criterion,
+  "Methods are described in natural language." The behavior is already implemented
+  and tested:
+  - `PromptGenerator::methodToNaturalLanguage()`
+    (`src/prompt/PromptGenerator.cpp:348-382`) renders a method as
+    "The <Class> class has a <visibility >method named <name>.", spelling out the
+    UML visibility marker (`+`/`-`/`#`/`~` → public/private/protected/package),
+    handling an empty class name ("unnamed class"), appending the method comment
+    when present, and returning empty for a nameless method.
+  - `naturalLanguage()` (`src/prompt/PromptGenerator.cpp:222-229`) composes this
+    per-method sentence into the whole-document description for each class.
+- Checked off "Methods are described in natural language" in PRD.md (Section 9
+  Acceptance Criteria).
+
+**Tests/checks run**
+- `mingw32-make test` — full suite builds and passes (1/1 ctest, 0 failures, 3.34s).
+- Pinned by `TestPromptGenerator` in `tests/test_main.cpp`:
+  `methodToNaturalLanguageDescribesNamedMethod` (:4988),
+  `methodToNaturalLanguageSpellsOutVisibility` (:4995),
+  `methodToNaturalLanguageAppendsComment` (:5003),
+  `methodToNaturalLanguageHandlesEmptyClassName` (:5012),
+  `methodToNaturalLanguageReturnsEmptyForNamelessMethod` (:5019), and the
+  whole-diagram test `naturalLanguageDescribesWholeClassDiagram` (:5245) which
+  asserts the output contains "The Dog class has a method named bark."
+
+**What remains**
+- Section 9 acceptance criteria still unchecked: method return types, method
+  arguments, inheritance, associations, tech stack summaries, and deterministic
+  prompts (note: the underlying generators for these already exist; the boxes are
+  verification of behavior already implemented).
+- Sections 7 and 8 also have remaining acceptance criteria.
+
 ## 2026-06-18 — Verify the app can apply `replace_file` operations (Section 7)
 
 **What changed**

@@ -864,7 +864,7 @@ The Dog class inherits from the Animal class.
 * [x] The user can choose natural language or raw UML mode in settings.
 * [x] Class names are described in natural language.
 * [x] Fields/attributes are described in natural language.
-* [ ] Methods are described in natural language.
+* [x] Methods are described in natural language.
 * [ ] Method return types are described in natural language.
 * [ ] Method arguments are described in natural language.
 * [ ] Inheritance relationships are described in natural language.
