@@ -82,6 +82,38 @@ public:
     // intent (and so the mode is preserved if generate()'s role ever changes).
     static QString rawUml(DiagramCanvas* canvas, PromptPreset preset);
 
+    // Whole-document natural-language prompt (Section 9 / Phase 8 "Implement
+    // natural language generation from UML"). This is the mode-explicit entry
+    // point used when the prompt-generation setting is
+    // PromptMode::NaturalLanguage (Settings: prompt.mode == "natural_language",
+    // the default), the readable-English counterpart of rawUml(). It walks the
+    // canvas and COMPOSES the per-element generators below into one deterministic
+    // English description rather than PlantUML/Markdown specs.
+    //
+    // OUTPUT FORMAT:
+    //   "# <Diagram Type Name>\n\n"
+    //   then, for each component (one blank-line-separated paragraph each):
+    //     - ClassComponent: classToNaturalLanguage(), followed by one sentence per
+    //       field (fieldToNaturalLanguage) and, per method,
+    //       methodToNaturalLanguage() + parametersToNaturalLanguage() +
+    //       returnTypeToNaturalLanguage(); the sentences are joined with " ".
+    //     - any other component: a single sentence
+    //       "There is an element named <name>." (or "...an unnamed element.")
+    //       plus " It is described as: <comment>." when it has a comment.
+    //   then a final relationships paragraph (space-joined), one sentence per
+    //   connection: inheritanceToNaturalLanguage() if it applies, else
+    //   associationToNaturalLanguage(), else a generic
+    //   "The <from> element is connected to the <to> element." (with the optional
+    //   labeled-relationship sentence). Connections with a null endpoint are
+    //   skipped.
+    //
+    // SPECIAL CASE: for DiagramType::TechStackDiagram (which has no UML structure
+    // or relationships) the body is a single techStackToNaturalLanguage() summary
+    // built from the placed technologies' names and labels.
+    //
+    // Returns an empty string when `canvas` is null.
+    static QString naturalLanguage(DiagramCanvas* canvas);
+
     // Natural-language description of a single UML class (Section 9 "natural_language"
     // prompt mode). Renders the CLASS ITSELF as a readable English sentence rather
     // than as PlantUML/Markdown; fields, methods, parameters, return types and

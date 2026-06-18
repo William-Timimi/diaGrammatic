@@ -2,6 +2,7 @@
 #include "../DiagramCanvas.h"
 #include "../components/DiagramComponent.h"
 #include "../components/ClassComponent.h"
+#include "../components/TechLogoComponent.h"
 #include "../connections/Connection.h"
 
 QString PromptGenerator::generate(DiagramCanvas* canvas, PromptPreset preset) {
@@ -172,6 +173,101 @@ QString PromptGenerator::generateGrouped(DiagramCanvas* canvas) {
     }
 
     return prompt;
+}
+
+QString PromptGenerator::naturalLanguage(DiagramCanvas* canvas) {
+    if (!canvas) {
+        return QString();
+    }
+
+    QString out;
+    out += "# " + getDiagramTypeName(canvas->diagramType()) + "\n\n";
+
+    // A tech stack board has no UML structure or relationships; summarize it with
+    // the dedicated tech-stack generator instead of the class/relationship walk.
+    if (canvas->diagramType() == DiagramType::TechStackDiagram) {
+        QList<QPair<QString, QString>> techs;
+        for (DiagramComponent* comp : canvas->components()) {
+            if (TechLogoComponent* logo = dynamic_cast<TechLogoComponent*>(comp)) {
+                techs.append(qMakePair(logo->name(), logo->label()));
+            } else {
+                techs.append(qMakePair(comp->name(), QString()));
+            }
+        }
+        out += techStackToNaturalLanguage(techs) + "\n";
+        return out;
+    }
+
+    // Describe each component: classes get full field/method/parameter/return
+    // sentences; any other component gets a single generic existence sentence.
+    for (DiagramComponent* comp : canvas->components()) {
+        QStringList sentences;
+        if (ClassComponent* cls = dynamic_cast<ClassComponent*>(comp)) {
+            sentences += classToNaturalLanguage(cls);
+            const QString cname = cls->name();
+            for (const ClassField& field : cls->fields()) {
+                const QString s = fieldToNaturalLanguage(cname, field);
+                if (!s.isEmpty()) sentences += s;
+            }
+            for (const ClassMethod& method : cls->methods()) {
+                const QString ms = methodToNaturalLanguage(cname, method);
+                if (!ms.isEmpty()) sentences += ms;
+                const QString ps = parametersToNaturalLanguage(method);
+                if (!ps.isEmpty()) sentences += ps;
+                const QString rs = returnTypeToNaturalLanguage(method);
+                if (!rs.isEmpty()) sentences += rs;
+            }
+        } else {
+            const QString name = comp->name().trimmed();
+            QString s = name.isEmpty()
+                ? QStringLiteral("There is an unnamed element.")
+                : QString("There is an element named %1.").arg(name);
+            const QString comment = comp->comment().trimmed();
+            if (!comment.isEmpty()) {
+                s += QString(" It is described as: %1.").arg(comment);
+            }
+            sentences += s;
+        }
+        sentences.removeAll(QString());
+        if (!sentences.isEmpty()) {
+            out += sentences.join(" ") + "\n\n";
+        }
+    }
+
+    // Describe relationships: the inheritance and association generators cover the
+    // class relationships; anything else gets a generic "is connected to" sentence.
+    QStringList relSentences;
+    for (Connection* conn : canvas->connections()) {
+        if (!conn->from() || !conn->to()) {
+            continue;
+        }
+        const QString from = conn->from()->name();
+        const QString to = conn->to()->name();
+        const ConnectionType type = conn->connectionType();
+        QString s = inheritanceToNaturalLanguage(from, to, type);
+        if (s.isEmpty()) {
+            s = associationToNaturalLanguage(from, to, conn->label(), type);
+        }
+        if (s.isEmpty()) {
+            const QString fromLabel = from.trimmed().isEmpty()
+                ? QStringLiteral("The unnamed element")
+                : QString("The %1 element").arg(from.trimmed());
+            const QString toLabel = to.trimmed().isEmpty()
+                ? QStringLiteral("an unnamed element")
+                : QString("the %1 element").arg(to.trimmed());
+            s = QString("%1 is connected to %2.").arg(fromLabel, toLabel);
+            const QString lbl = conn->label().trimmed();
+            if (!lbl.isEmpty()) {
+                s += QString(" The relationship is labeled \"%1\".").arg(lbl);
+            }
+        }
+        relSentences += s;
+    }
+    if (!relSentences.isEmpty()) {
+        out += relSentences.join(" ") + "\n";
+    }
+
+    return out;
 }
 
 QString PromptGenerator::classToNaturalLanguage(ClassComponent* cls) {

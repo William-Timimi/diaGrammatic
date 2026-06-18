@@ -4550,6 +4550,49 @@ private slots:
         QVERIFY(names.contains("## Full Details"));
         QVERIFY(overview != names);
     }
+
+    // Section 9 / Phase 8 "Implement natural language generation from UML":
+    // naturalLanguage() composes the per-element generators into a whole-document
+    // English description. Pin the heading plus the class / field / method /
+    // parameter / return / inheritance sentences it should weave together.
+    void naturalLanguageDescribesWholeClassDiagram() {
+        DiagramCanvas canvas(DiagramType::ClassDiagram);
+        ClassComponent* dog = new ClassComponent();
+        dog->setId("dog");
+        dog->setName("Dog");
+        dog->setFields({{"", "name", "string", ""}});
+        dog->setMethods({{"", "bark", "soundSpace: SoundSpace", "void", ""}});
+        ClassComponent* animal = new ClassComponent();
+        animal->setId("animal");
+        animal->setName("Animal");
+        canvas.addComponent(dog);
+        canvas.addComponent(animal);
+        Connection* conn = new Connection(dog, animal, ConnectionType::Generalization);
+        canvas.addConnection(conn);
+
+        const QString out = PromptGenerator::naturalLanguage(&canvas);
+        QVERIFY(out.contains("# Class Diagram"));
+        QVERIFY(out.contains("There is a class named Dog."));
+        QVERIFY(out.contains("The Dog class has a field named name with type string."));
+        QVERIFY(out.contains("The Dog class has a method named bark."));
+        QVERIFY(out.contains("The bark method takes a SoundSpace argument named soundSpace."));
+        QVERIFY(out.contains("The bark method returns void."));
+        QVERIFY(out.contains("There is a class named Animal."));
+        QVERIFY(out.contains("The Dog class inherits from the Animal class."));
+    }
+
+    // A tech stack board has no UML structure, so naturalLanguage() routes to the
+    // dedicated tech-stack summary generator.
+    void naturalLanguageSummarizesTechStackDiagram() {
+        DiagramCanvas canvas(DiagramType::TechStackDiagram);
+        const QString out = PromptGenerator::naturalLanguage(&canvas);
+        QVERIFY(out.contains("# Tech Stack Diagram"));
+        QVERIFY(out.contains("The tech stack diagram has no technologies selected."));
+    }
+
+    void naturalLanguageReturnsEmptyForNull() {
+        QVERIFY(PromptGenerator::naturalLanguage(nullptr).isEmpty());
+    }
 };
 
 // ===========================================================================

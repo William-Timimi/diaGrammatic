@@ -952,7 +952,7 @@ Claude should work through these in small commits.
 ## Phase 8: Natural Language UML Prompts
 
 * [x] Add prompt generation mode setting.
-* [ ] Implement natural language generation from UML.
+* [x] Implement natural language generation from UML.
 * [x] Preserve raw UML mode.
 * [ ] Add tests/manual verification.
 

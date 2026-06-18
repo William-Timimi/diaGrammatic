@@ -1,5 +1,53 @@
 # Progress Log
 
+## 2026-06-18 — Whole-document natural language generation from UML (Phase 8)
+
+**What changed**
+- Added `PromptGenerator::naturalLanguage(canvas)` (declared in
+  `src/prompt/PromptGenerator.h`, implemented in the `.cpp`). It is the
+  mode-explicit entry point for the `natural_language` prompt mode (the readable
+  counterpart of `rawUml()`), and it COMPOSES the existing per-element Section 9
+  generators into one deterministic whole-document English description:
+  - Emits `"# <Diagram Type Name>"`.
+  - For each `ClassComponent`: `classToNaturalLanguage()` followed by one sentence
+    per field (`fieldToNaturalLanguage`) and, per method,
+    `methodToNaturalLanguage()` + `parametersToNaturalLanguage()` +
+    `returnTypeToNaturalLanguage()`, joined with a space into one paragraph.
+  - For any non-class component: a single generic existence sentence
+    ("There is an element named <name>." / "...an unnamed element.") plus the
+    optional "It is described as: <comment>." sentence.
+  - For each connection: `inheritanceToNaturalLanguage()` if it applies, else
+    `associationToNaturalLanguage()`, else a generic
+    "The <from> element is connected to the <to> element." (with the optional
+    labeled-relationship sentence); null-endpoint connections are skipped.
+  - SPECIAL CASE: a `TechStackDiagram` canvas (no UML structure/relationships) is
+    summarized via `techStackToNaturalLanguage()` built from the placed
+    `TechLogoComponent` names/labels.
+  - Returns an empty string for a null canvas.
+- Added the `TechLogoComponent` include to the `.cpp` for the tech-stack branch.
+- Documented the new function fully in the header (output format + special case).
+
+**Tests/checks run**
+- Added three cases to `TestPromptGenerator` in `tests/test_main.cpp`:
+  `naturalLanguageDescribesWholeClassDiagram` (Dog class with a field + a
+  parameterized void method, an Animal class, and a Dog→Animal generalization;
+  asserts the heading and the class/field/method/parameter/return/inheritance
+  sentences are all woven in), `naturalLanguageSummarizesTechStackDiagram`
+  (empty tech stack board → "no technologies selected"), and
+  `naturalLanguageReturnsEmptyForNull`.
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.39s).
+- Checked off "Implement natural language generation from UML" in PRD.md (Phase 8,
+  Section 10).
+
+**What remains**
+- Section 9 "Add tests or manual verification notes" task box and the
+  settings-driven mode dispatch wiring (route prompt generation to `rawUml()` vs
+  `naturalLanguage()` based on `Settings.prompt.mode`) plus the Phase 8
+  "Add tests/manual verification" box, which depend on / accompany that dispatch.
+- Remaining acceptance-criteria boxes across Sections 4–9.
+
 ## 2026-06-18 — Preserve raw UML output mode (Section 9)
 
 **What changed**
