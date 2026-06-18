@@ -1,5 +1,40 @@
 # Progress Log
 
+## 2026-06-18 — Verify inheritance relationships are described in natural language (Section 9)
+
+**What changed**
+- No code change. This ticks the next unchecked Section 9 acceptance criterion,
+  "Inheritance relationships are described in natural language." The behavior is
+  already implemented and tested:
+  - `PromptGenerator::inheritanceToNaturalLanguage(subclass, superclass, type)`
+    (`src/prompt/PromptGenerator.cpp:463-492`) renders Generalization as
+    "The Dog class inherits from the Animal class." and Realization as
+    "The Dog class implements the Drawable interface.", handling empty sub/super
+    names ("unnamed class", "an unnamed class"/"an unnamed interface"), and
+    returning empty for non-inheritance connection types so other generators can
+    handle them.
+  - `naturalLanguage()` (`src/prompt/PromptGenerator.cpp:249-278`) iterates the
+    canvas connections and applies this generator to each before falling back to
+    association/generic relationship sentences.
+- Checked off "Inheritance relationships are described in natural language" in
+  PRD.md (Section 9 Acceptance Criteria).
+
+**Tests/checks run**
+- `mingw32-make test` (Qt MinGW kit on PATH) — full ctest suite builds and passes:
+  1/1 tests, 0 failures, 3.72s.
+- Pinned by `TestPromptGenerator` in `tests/test_main.cpp`:
+  `inheritanceToNaturalLanguageDescribesGeneralization` (:5109),
+  `...DescribesRealization` (:5115),
+  `...HandlesEmptySuperclassName` (:5121),
+  `...HandlesEmptySubclassName` (:5127),
+  `...ReturnsEmptyForNonInheritanceType` (:5133).
+
+**What remains**
+- Section 9 acceptance criteria still unchecked: associations described in
+  natural language, tech stack natural-language summary, and deterministic prompt
+  testing. (Implementation tasks for these are already checked; remaining work is
+  verification + ticking the acceptance boxes.)
+
 ## 2026-06-18 — Verify method arguments are described in natural language (Section 9)
 
 **What changed**
