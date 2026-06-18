@@ -1,5 +1,35 @@
 # Progress Log
 
+## 2026-06-18 — Verify and check off grouped left toolbar (PRD Phase 3)
+
+**What changed**
+- No code change. Ticks the next unchecked Phase 3 task (PRD.md:916),
+  "Add grouped left toolbar." The behavior is already implemented:
+  - `ComponentPalette::updateTechStack()`
+    (`src/widgets/ComponentPalette.cpp:200-254`) loads the shipped tech manifest
+    and, for a TechStackDiagram, builds the left palette as one bold section
+    header per manifest category followed by a checkbox row per technology in
+    that category (each row showing the technology's local logo icon). This is
+    the grouped left toolbar broken into the technology sections from the PRD.
+  - Routed from `ComponentPalette::updateForDiagramType()` /
+    `updateContent()` (`src/widgets/ComponentPalette.cpp:156-159`), which calls
+    `updateTechStack()` for `DiagramType::TechStackDiagram`.
+- Checked off "Add grouped left toolbar" in PRD.md (Section 10, Phase 3).
+
+**Tests/checks run**
+- `mingw32-make test` (MinGW kit at `C:\Qt\Tools\mingw1310_64\bin` added to
+  PATH for the session) — full ctest suite builds and passes: 1/1 tests, 0
+  failures, 2.96s.
+
+**What remains**
+- Phase 3 still unchecked: "Add checkbox selection" (already implemented by the
+  same `updateTechStack()` checkboxes — verification + tick remaining).
+- Later phases still have unchecked tasks: Phase 5 (chat UI panel/messages/action
+  logging), Phase 6 (parse structured JSON, apply operations, log AI changes),
+  Phase 7 (snapshots and revert). Most have their section-level implementation
+  tasks already checked; remaining work is verification + ticking the phase boxes.
+
+
 ## 2026-06-18 — Verify inheritance relationships are described in natural language (Section 9)
 
 **What changed**
