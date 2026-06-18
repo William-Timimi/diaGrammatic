@@ -5468,3 +5468,21 @@
 **Tests/checks run:** `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0 with both kit `bin` dirs on PATH) — full build succeeded; ctest suite `uml_tests` passed (100%, 0 failures, 2.85s).
 
 **What remains (Section 9):** Unchecked acceptance criteria: fields/attributes, methods, return types, method arguments, inheritance, associations, tech-stack summaries, and deterministic prompts — all appear largely implemented (per-element generators exist with tests) and should be verified/checked off one at a time. The Section 10 "Suggested Implementation Order" checklists also contain stale unchecked items duplicating already-completed work.
+
+## Verify fields/attributes are described in natural language (PRD Section 9)
+
+- **What changed:** Ticked the Section 9 acceptance criterion "Fields/attributes
+  are described in natural language." No code change was needed —
+  `PromptGenerator::fieldToNaturalLanguage()` already renders a deterministic
+  English sentence per field (e.g. "The Dog class has a field named name with
+  type string."), spelling out visibility, omitting a missing type, appending
+  comments, handling an empty class name, and returning empty for a nameless field.
+- **Tests/checks run:** `mingw32-make test` — full suite built and passed
+  (1/1 ctest, 0 failures). The behaviour is covered by the existing
+  TestPromptGenerator cases `fieldToNaturalLanguageDescribesTypedField`,
+  `...SpellsOutVisibility`, `...OmitsMissingType`, `...AppendsComment`,
+  `...HandlesEmptyClassName`, and `...ReturnsEmptyForNamelessField`.
+- **What remains:** Remaining Section 9 acceptance criteria — methods, return
+  types, method arguments, inheritance, associations, tech stack summaries, and
+  deterministic-prompt verification (their generators and tests already exist and
+  await the same verify-and-tick pass).
