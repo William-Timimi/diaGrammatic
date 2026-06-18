@@ -5967,3 +5967,27 @@ build succeeded, ctest `uml_tests` passed (100%, 0 failed, 3.48s).
 **What remains (PRD Phase 3):** "Add grouped left toolbar", "Add checkbox
 selection" — bookkeeping boxes duplicating completed work under Section 3, to be
 verified and ticked one at a time. Plus remaining summary boxes in Phases 5, 6, 7.
+
+## Verify and check off checkbox selection (PRD Phase 3)
+
+**What changed:** Verified the tech-stack "checkbox selection" feature is fully
+implemented and checked off the lagging tracking item in PRD.md Phase 3 (Suggested
+Implementation Order). The detailed Section 3 already had this complete; the
+order-checklist box just lagged. No code change.
+
+Verification: `ComponentPalette::updateTechStack()` (src/widgets/ComponentPalette.cpp)
+builds one `QCheckBox` per technology grouped under bold category headers, restores
+ticked state from `m_selectedTechIds`, and on `toggled` updates the set and emits
+`technologyToggled(id, checked)`. MainWindow wires that signal to
+`onTechnologyToggled` (src/MainWindow.cpp:389) to add/remove logos on the canvas.
+`setSelectedTechnologies()` syncs check state without re-emitting (used by revert).
+Behavior is covered by `TestComponentPalette` (tests/test_main.cpp ~1052–1110),
+including ticking/unticking emission and the no-emit sync path.
+
+**Tests/checks run:** `mingw32-make test` — build succeeded (ninja no-op, already
+built), full ctest suite passed (1/1, uml_tests, 3.6s).
+
+**What remains:** Other Suggested-Implementation-Order tracking boxes still
+unchecked (Phase 5 chat-UI items, Phase 6 structured-AI items, Phase 7
+snapshots/revert), though their detailed feature sections are already marked
+complete — these are tracking-checklist catch-ups to verify and tick off next.

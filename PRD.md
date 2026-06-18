@@ -914,7 +914,7 @@ Claude should work through these in small commits.
 * [x] Add technology manifest.
 * [x] Add logo assets.
 * [x] Add grouped left toolbar.
-* [ ] Add checkbox selection.
+* [x] Add checkbox selection.
 * [x] Render selected logos on the canvas.
 * [x] Save/load tech stack diagrams.
 
