@@ -6213,3 +6213,33 @@ PATH) — build succeeded, ctest `uml_tests` passed (1/1, 100%, 3.44s).
 **What remains:** PRD Phase 6 is now fully checked off. Phase 7 snapshot/revert
 tracking boxes in Section 10 still unchecked — their detailed Section 8 feature
 section is already complete; those are catch-up ticks to verify next.
+
+---
+
+## 2026-06-18 — Verify and check off "Add workspace snapshots" (PRD Phase 7)
+
+**What changed:** Verified the serializable workspace snapshot model is fully
+implemented; checked off the lagging tracking box in PRD.md Section 10, Phase 7
+("Add workspace snapshots"). No source changes — the detailed Section 8 (whose
+"Add a serializable workspace snapshot model" task is complete) already covers
+this; the implementation-order box just lagged.
+
+**Verification:**
+- Model: `src/WorkspaceSnapshot.{h,cpp}` defines `DocumentSnapshot` (filePath,
+  diagramType, modified, content) and `WorkspaceSnapshot` (documents +
+  activeDocumentIndex) with `toJson()` / `fromJson(json, *error)`. Parsing is
+  lenient (missing/unknown fields default, malformed entries skipped) and returns
+  an empty snapshot + error string on hard parse failure or non-object root,
+  matching the documented JSON format.
+- Tests: `TestWorkspaceSnapshot` (tests/test_main.cpp:2524) covers empty/default
+  state, round-trip serialization, lenient parsing of `{}`, clamping of
+  activeDocumentIndex, invalid-JSON and non-object-root error handling, plus the
+  capture/restore round-trips via `MainWindow::captureWorkspaceState`.
+
+**Tests/checks run:** `mingw32-make test` (Qt 6.11.1 + MinGW 13.1.0 added to
+PATH) — build succeeded, ctest `uml_tests` passed (1/1, 100%, 3.82s).
+
+**What remains (PRD Phase 7):** "Snapshot after chat messages/actions", "Allow
+selecting a chat message", and "Revert workspace to state after selected message"
+tracking boxes still unchecked — their detailed Section 8 feature section is
+already complete; these are catch-up ticks to verify next.

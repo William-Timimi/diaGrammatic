@@ -944,7 +944,7 @@ Claude should work through these in small commits.
 
 ## Phase 7: Snapshots and Revert
 
-* [ ] Add workspace snapshots.
+* [x] Add workspace snapshots.
 * [ ] Snapshot after chat messages/actions.
 * [ ] Allow selecting a chat message.
 * [ ] Revert workspace to state after selected message.
