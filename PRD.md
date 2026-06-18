@@ -868,7 +868,7 @@ The Dog class inherits from the Animal class.
 * [x] Method return types are described in natural language.
 * [x] Method arguments are described in natural language.
 * [x] Inheritance relationships are described in natural language.
-* [ ] Associations are described in natural language where possible.
+* [x] Associations are described in natural language where possible.
 * [ ] Tech stack diagrams can be summarized in natural language.
 * [ ] Generated prompts remain deterministic enough to test.
 

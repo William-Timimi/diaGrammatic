@@ -5599,3 +5599,22 @@ It is composed into the whole-document natural-language prompt by `naturalLangua
 **Tests/checks run:** `mingw32-make test` (full ctest suite) — 100% passed, 0 failed (3.18s). Existing coverage: `returnTypeToNaturalLanguageDescribesVoid`, `returnTypeToNaturalLanguageDescribesTypedReturn`, `returnTypeToNaturalLanguageReportsNoReturnType`, `returnTypeToNaturalLanguageReturnsEmptyForNamelessMethod` (tests/test_main.cpp:5080+), plus the end-to-end assertion `out.contains("The bark method returns void.")` (line 5266).
 
 **What remains:** PRD Section 9 acceptance still unchecked: method arguments, inheritance relationships, associations, tech stack natural-language summary, and deterministic-prompt testing (lines 869-873). Their generators are already implemented; these are verification items.
+
+## Verify associations are described in natural language (PRD Section 9)
+
+- **What changed:** Checked off the PRD Section 9 acceptance criterion
+  "Associations are described in natural language where possible." The
+  `PromptGenerator::associationToNaturalLanguage` implementation (covering
+  Association, Aggregation, Composition, and Dependency, with optional label and
+  empty-name handling) and its full set of unit tests already existed; this task
+  verified them and marked the criterion complete.
+- **Tests/checks run:** `mingw32-make test` — full suite built and passed
+  (1/1 ctest project, 0 failures). Association-specific tests
+  (`associationToNaturalLanguageDescribesAssociation`,
+  `...DescribesAggregation`, `...DescribesComposition`, `...DescribesDependency`,
+  `...AppendsLabel`, `...HandlesEmptyNames`,
+  `...ReturnsEmptyForNonAssociationType`) all pass.
+- **What remains:** Section 9 acceptance criteria still unchecked:
+  "Tech stack diagrams can be summarized in natural language" and "Generated
+  prompts remain deterministic enough to test." Plus Section 10 ordering
+  checkboxes that lag behind already-completed work.
