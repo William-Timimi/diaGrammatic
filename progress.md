@@ -1,5 +1,44 @@
 # Progress Log
 
+## 2026-06-18 — Verify numbered-filename-suggestion criterion (Section 1)
+
+**What changed**
+- No code change. This task ticks the next *implementable* unchecked Section 1
+  acceptance criterion, "If the suggested filename already exists, the next
+  available numbered filename is suggested." (The criterion immediately above it,
+  the deployment diagram default, is skipped — there is still no
+  `DiagramType::DeploymentDiagram` enumerator, and adding a whole new diagram type
+  is out of scope for a small verification task with no implementation tasks for
+  it.) The de-duplication behavior is already in place:
+  `DiagramSerializer::nextAvailableFileName(dirPath, desiredName)`
+  (`src/serialization/DiagramSerializer.cpp:119-137`) returns the desired name when
+  it is free, otherwise inserts a number before the last extension
+  (`class_diagram.uml` -> `class_diagram1.uml` -> `class_diagram2.uml` ...,
+  multi-part extensions like `style_guide.umlstyle` handled too). It is wired into
+  `MainWindow::saveAsDiagram()` (`src/MainWindow.cpp:714-716`), which pre-fills the
+  Save As dialog with the de-duplicated, type-based default name when the canvas has
+  no path yet. The behavior is pinned by
+  `TestSerializer::nextAvailableFileNameNumbersDuplicates`
+  (`tests/test_main.cpp:502-532`): unchanged-when-free, numbering from 1, skipping
+  taken numbers, and the multi-part-extension case.
+- Checked off "If the suggested filename already exists, the next available numbered
+  filename is suggested" in PRD.md (Section 1 Acceptance Criteria).
+
+**Tests/checks run**
+- Built and ran the full suite via `mingw32-make test` (MinGW 13.1.0 + Qt 6.11.1,
+  both `bin` dirs added to PATH for this run): build succeeded,
+  `1/1 Test #1: uml_tests ... Passed`, 100% passed (3.70s).
+
+**What remains**
+- "Numbering starts at `1`" is the same single behavior/test and is left for its own
+  task (its box is still unchecked). The save-dialog-skipping criteria
+  (existing docs save without a dialog, Save As always opens, graceful handling of
+  inaccessible paths) are implemented and tested but still unchecked. The
+  deployment-diagram default filename criterion stays unchecked until a
+  `DeploymentDiagram` type is added.
+- Remaining acceptance-criteria boxes across Sections 3–9 and the Section 10 Phase
+  ordering checkboxes.
+
 ## 2026-06-18 — Verify tech-stack-diagram default filename criterion (Section 1)
 
 **What changed**
